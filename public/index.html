@@ -196,8 +196,13 @@
     .two-p-item-name { font-weight: 700; font-size: 13.5px; }
     .two-p-item-area { font-size: 11.5px; font-weight: 600; color: var(--text-sub); flex-shrink: 0; }
     .two-p-item-addr { font-size: 11.5px; color: var(--text-sub); margin-top: 2px; }
+    .two-p-item-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+    .two-p-tag {
+      padding: 2px 6px; border-radius: 5px; background: var(--green-soft);
+      color: var(--green); font-size: 11px; font-weight: 700;
+    }
     .two-p-item-note {
-      display: inline-block; margin-top: 5px; padding: 2px 7px; border-radius: 6px;
+      display: inline-block; margin-top: 4px; padding: 2px 7px; border-radius: 6px;
       background: var(--gold-soft); color: var(--text); font-size: 11.5px; font-weight: 600;
     }
     .selected-course-note {
@@ -477,32 +482,32 @@
       }
 
       const TWO_PLAYER_COURSES = [
-        { region: "충청", area: "충북 제천", name: "에콜리안 제천CC", address: "충북 제천시 고암동 1258", note: "2인 내장시 3인그린피, 인당 카트비" },
-        { region: "충청", area: "충북 음성", name: "모나크CC", address: "충북 음성군 금왕읍 대금로1851번길 3-14", note: "주중 지정시간대" },
-        { region: "충청", area: "충북 음성", name: "감곡CC", address: "충북 음성군 감곡면 오갑길 195", note: "2인 카트비 6만원" },
-        { region: "충청", area: "충북 충주", name: "센테리움CC", address: "충북 충주시 노은면 솔고개로 750", note: "2인 라운드시 꼬치어묵2+막걸리1 제공" },
-        { region: "충청", area: "충북 충주", name: "일레븐CC", address: "충북 충주시 앙성면 북부로 980", note: "주중" },
-        { region: "충청", area: "충남 부여", name: "롯데스카이힐CC 부여", address: "충남 부여군 규암면 백제문로 470", note: "12/21부터, 선착순 1일 4팀" },
-        { region: "충청", area: "충남 태안", name: "솔라고CC", address: "충남 태안군 태안읍 기업도시9길 176", note: "노캐디 가능, 어묵탕 제공" },
-        { region: "충청", area: "충남 공주", name: "골드리버CC(9홀)", address: "충남 공주시 의당면 신성말길 67-38", note: "평일 2일전, 주말/공휴일 1일전 잔여티, 노캐디 가능" },
-        { region: "충청", area: "충남 논산", name: "더힐CC", address: "충남 논산시 상월면 선비로 1079", note: "주중, 3일전 잔여티" },
-        { region: "충청", area: "충남 금산", name: "에딘버러CC", address: "충남 금산군 진산면 살구정길 167", note: "2인 라운드 가능" },
-        { region: "전라", area: "광주 광산구", name: "광산CC(9홀)", address: "광주 광산구 오목내길 26", note: "2인 내장시 3인그린피, 노캐디" },
-        { region: "전라", area: "전북 군산", name: "군산CC(레귤러 코스)", address: "전북특별자치도 군산시 옥서면 남군산로 1685-53", note: "노캐디 선택시 페어웨이 카트 6만원" },
-        { region: "전라", area: "전북 김제", name: "더나인GC(9홀)", address: "전북특별자치도 김제시 금구면 대화1길 8-75", note: "12월 카트비 면제" },
-        { region: "전라", area: "전남 영암", name: "골프존카운티 영암45(짐앵코스)", address: "전남 영암군 삼호읍 난전리 2156-8", note: "노캐디, 2인승 카트비 5만원" },
-        { region: "전라", area: "전남 영광", name: "에콜리안 영광CC(9홀)", address: "전남 영광군 영광읍 월현로1길 40", note: "주중, 2인 내장시 3인그린피" },
-        { region: "전라", area: "전남 나주", name: "나주힐스CC(9홀)", address: "전남 나주시 세지면 신지로 806", note: "2인 내장시 3인그린피, 노캐디" },
-        { region: "전라", area: "전남 함평", name: "함평천지CC(9홀)", address: "전남 함평군 함평읍 함장로 889-11", note: "3부 2인 가능, 노캐디" },
-        { region: "전라", area: "전남 여수", name: "디오션CC", address: "전라남도 여수시 화양면 안포리 638-1", note: "2인 카트비 5만원" },
-        { region: "경상", area: "대구 달성군", name: "냉천CC(9홀)", address: "대구 달성군 가창면 가창로 1037-9", note: "주중, 노캐디" },
-        { region: "경상", area: "울산 울주군", name: "오르비스CC", address: "울산광역시 울주군 온양읍 남창로 813-70", note: "크리스마스 12/24~25일 2인 라운드" },
-        { region: "경상", area: "경북 상주", name: "블루원상주CC", address: "경북 상주시 모서면 화현3길 127", note: "노캐디 가능" },
-        { region: "경상", area: "경북 경주", name: "코오롱가든GC(9홀)", address: "경상북도 경주시 불국로 289-17", note: "노캐디" },
-        { region: "경상", area: "경남 양산", name: "양산동원로얄CC", address: "경남 양산시 어실로 380-45", note: "주중 1부" },
-        { region: "경상", area: "경남 거창", name: "거창CC(9홀)", address: "경남 거창군 가조면 우륵길 410-284", note: "1회 라운드 (18홀x)" },
-        { region: "경상", area: "경남 거제", name: "거제뷰CC", address: "경남 거제시 거제면 두동로 259-80", note: "주중, 2인 내장시 3인그린피" },
-        { region: "경상", area: "부산 강서구", name: "해라CC(9홀)", address: "부산 강서구 과학산단로306번길 77", note: "노캐디, 카트비 무료, 인당 그린피1만원 추가" }
+        { region: "충청", area: "충북 제천", name: "에콜리안 제천CC", address: "충북 제천시 고암동 1258", tags: ["3인 그린피"], note: "3인 그린피 기준 · 카트비 인당 정산" },
+        { region: "충청", area: "충북 음성", name: "모나크CC", address: "충북 음성군 금왕읍 대금로1851번길 3-14", tags: ["주중"], note: "주중 특정 시간대 2인 티타임" },
+        { region: "충청", area: "충북 음성", name: "감곡CC", address: "충북 음성군 감곡면 오갑길 195", tags: ["카트비"], note: "2인 카트비 6만 원 기준" },
+        { region: "충청", area: "충북 충주", name: "센테리움CC", address: "충북 충주시 노은면 솔고개로 750", tags: ["혜택"], note: "2인 팀 먹거리(어묵·막걸리) 제공" },
+        { region: "충청", area: "충북 충주", name: "일레븐CC", address: "충북 충주시 앙성면 북부로 980", tags: ["주중"], note: "주중 2인 라운드 운영" },
+        { region: "충청", area: "충남 부여", name: "롯데스카이힐CC 부여", address: "충남 부여군 규암면 백제문로 470", tags: ["선착순"], note: "12/21부터 하루 4팀 선착순 운영" },
+        { region: "충청", area: "충남 태안", name: "솔라고CC", address: "충남 태안군 태안읍 기업도시9길 176", tags: ["노캐디", "혜택"], note: "노캐디 선택 가능 · 어묵탕 서비스" },
+        { region: "충청", area: "충남 공주", name: "골드리버CC", address: "충남 공주시 의당면 신성말길 67-38", tags: ["9홀×2", "노캐디", "잔여티"], note: "평일 2일·주말 1일 전 잔여티 오픈" },
+        { region: "충청", area: "충남 논산", name: "더힐CC", address: "충남 논산시 상월면 선비로 1079", tags: ["주중", "잔여티"], note: "주중 3일 전 잔여티 오픈" },
+        { region: "충청", area: "충남 금산", name: "에딘버러CC", address: "충남 금산군 진산면 살구정길 167", tags: ["2인 가능"], note: "2인 라운드 가능" },
+        { region: "전라", area: "광주 광산구", name: "광산CC", address: "광주 광산구 오목내길 26", tags: ["9홀×2", "노캐디", "3인 그린피"], note: "3인 그린피 기준 · 노캐디" },
+        { region: "전라", area: "전북 군산", name: "군산CC", address: "전북특별자치도 군산시 옥서면 남군산로 1685-53", tags: ["노캐디"], note: "레귤러 코스 · 노캐디 시 페어웨이 카트 6만 원" },
+        { region: "전라", area: "전북 김제", name: "더나인GC", address: "전북특별자치도 김제시 금구면 대화1길 8-75", tags: ["9홀×2", "카트비 무료"], note: "12월 카트비 면제 혜택" },
+        { region: "전라", area: "전남 영암", name: "골프존카운티 영암45", address: "전남 영암군 삼호읍 난전리 2156-8", tags: ["노캐디", "2인 전용"], note: "짐앵코스 · 2인 카트 5만 원" },
+        { region: "전라", area: "전남 영광", name: "에콜리안 영광CC", address: "전남 영광군 영광읍 월현로1길 40", tags: ["9홀×2", "주중", "3인 그린피"], note: "주중 · 3인 그린피 기준" },
+        { region: "전라", area: "전남 나주", name: "나주힐스CC", address: "전남 나주시 세지면 신지로 806", tags: ["9홀×2", "노캐디", "3인 그린피"], note: "3인 그린피 기준 · 노캐디" },
+        { region: "전라", area: "전남 함평", name: "함평천지CC", address: "전남 함평군 함평읍 함장로 889-11", tags: ["9홀×2", "노캐디", "3부"], note: "3부 티타임 2인 가능 · 노캐디" },
+        { region: "전라", area: "전남 여수", name: "디오션CC", address: "전라남도 여수시 화양면 안포리 638-1", tags: ["카트비"], note: "2인 카트비 5만 원 기준" },
+        { region: "경상", area: "대구 달성군", name: "냉천CC", address: "대구 달성군 가창면 가창로 1037-9", tags: ["9홀×2", "주중", "노캐디"], note: "주중 · 노캐디" },
+        { region: "경상", area: "울산 울주군", name: "오르비스CC", address: "울산광역시 울주군 온양읍 남창로 813-70", tags: ["시즌 한정"], note: "12/24~25 성탄 연휴 2인 운영" },
+        { region: "경상", area: "경북 상주", name: "블루원상주CC", address: "경북 상주시 모서면 화현3길 127", tags: ["노캐디"], note: "노캐디 선택 가능" },
+        { region: "경상", area: "경북 경주", name: "코오롱가든GC", address: "경상북도 경주시 불국로 289-17", tags: ["9홀×2", "노캐디"], note: "노캐디 운영" },
+        { region: "경상", area: "경남 양산", name: "양산동원로얄CC", address: "경남 양산시 어실로 380-45", tags: ["주중", "1부"], note: "주중 1부 티타임 운영" },
+        { region: "경상", area: "경남 거창", name: "거창CC", address: "경남 거창군 가조면 우륵길 410-284", tags: ["9홀 1회"], note: "9홀 1회 라운드만 운영" },
+        { region: "경상", area: "경남 거제", name: "거제뷰CC", address: "경남 거제시 거제면 두동로 259-80", tags: ["주중", "3인 그린피"], note: "주중 · 3인 그린피 기준" },
+        { region: "경상", area: "부산 강서구", name: "해라CC", address: "부산 강서구 과학산단로306번길 77", tags: ["9홀×2", "노캐디", "카트비 무료"], note: "카트비 무료 · 인당 그린피 1만 원 추가" }
       ];
       let activeTwoPRegion = "전체";
       function renderTwoPList() {
@@ -513,12 +518,14 @@
           const b = document.createElement("button");
           b.type = "button";
           b.className = "two-p-item";
+          const tagsHtml = (c.tags || []).map((t) => `<span class="two-p-tag">${t}</span>`).join("");
           b.innerHTML = `
             <div class="two-p-item-top">
               <span class="two-p-item-name">${c.name}</span>
               <span class="two-p-item-area">${c.area}</span>
             </div>
             <div class="two-p-item-addr">${c.address}</div>
+            ${tagsHtml ? `<div class="two-p-item-tags">${tagsHtml}</div>` : ""}
             ${c.note ? `<div class="two-p-item-note">${c.note}</div>` : ""}
           `;
           b.addEventListener("click", () => {
