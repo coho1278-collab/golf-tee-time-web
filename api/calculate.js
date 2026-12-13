@@ -34,13 +34,8 @@ async function getDriving(originCoord, destCoord, departDateObj, apiKey) {
   // Try future directions if departure time is in the future
   const now = new Date();
   if (departDateObj && departDateObj.getTime() > now.getTime() + 10 * 60 * 1000) {
-    const pad = (n) => String(n).padStart(2, "0");
-    const y = departDateObj.getFullYear();
-    const m = pad(departDateObj.getMonth() + 1);
-    const day = pad(departDateObj.getDate());
-    const hh = pad(departDateObj.getHours());
-    const mm = pad(departDateObj.getMinutes());
-    const depParam = `${y}${m}${day}${hh}${mm}`;
+    const kp = kstParts(departDateObj);
+    const depParam = `${kp.year}${kp.month}${kp.day}${kp.hour}${kp.minute}`;
 
     try {
       const fUrl = `https://apis-navi.kakaomobility.com/v1/future/directions?origin=${originStr}&destination=${destStr}&departure_time=${depParam}&priority=RECOMMEND`;
@@ -72,9 +67,30 @@ async function getDriving(originCoord, destCoord, departDateObj, apiKey) {
   };
 }
 
+// 서버(UTC)에서도 한국 시간 기준으로 표시/전송하기 위한 KST 부품 추출
+function kstParts(dateObj) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Seoul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23"
+  }).formatToParts(dateObj);
+  const get = (t) => parts.find((p) => p.type === t)?.value || "00";
+  return {
+    year: get("year"),
+    month: get("month"),
+    day: get("day"),
+    hour: get("hour"),
+    minute: get("minute")
+  };
+}
+
 function fmtHM(dateObj) {
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+  const p = kstParts(dateObj);
+  return `${p.hour}:${p.minute}`;
 }
 
 export default async function handler(req, res) {
@@ -127,6 +143,7 @@ export default async function handler(req, res) {
 
     const legs = [];
     let currentArrive = new Date(courseArriveDt.getTime());
+    let homeDepartDt = null;
     for (let i = points.length - 1; i > 0; i--) {
       const pFrom = points[i - 1];
       const pTo = points[i];
@@ -143,10 +160,11 @@ export default async function handler(req, res) {
         distanceKm: info.distanceKm,
         source: info.source
       });
+      if (i === 1) homeDepartDt = departDt;
       currentArrive = new Date(departDt.getTime() - pFrom.stopMinutes * 60000);
     }
 
-    const homeDepartDt = new Date(`${dateStr}T${legs[0].departTime}:00+09:00`);
+    if (!homeDepartDt) homeDepartDt = new Date(courseArriveDt.getTime());
     const wakeDt = new Date(homeDepartDt.getTime() - prepMin * 60000);
     const totalDriveMin = legs.reduce((s, l) => s + l.durationMinutes, 0);
     const totalDistKm = Math.round(legs.reduce((s, l) => s + l.distanceKm, 0) * 10) / 10;
