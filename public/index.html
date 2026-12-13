@@ -280,16 +280,11 @@
             <div class="seg-group" data-seg="breakfast">
               <button type="button" class="seg-btn active" data-val="0" data-meal="none">없음</button>
               <button type="button" class="seg-btn" data-val="50" data-meal="club">클하(50분)</button>
-              <button type="button" class="seg-btn" data-val="70" data-meal="external">외부(70분)</button>
-              <button type="button" class="seg-btn" data-custom="true">직접입력</button>
+              <button type="button" class="seg-btn" data-custom="true" data-meal="external">외부식사</button>
             </div>
             <div class="custom-min-row hidden" data-custom-box="breakfast" style="display:flex; align-items:center; gap:8px; margin-top:7px;">
               <input type="number" min="0" max="240" placeholder="분 입력" style="width:110px;" />
-              <span style="font-size:13px; color:var(--text-sub);">분</span>
-              <label style="display:inline-flex; align-items:center; gap:5px; font-size:12.5px; color:var(--text-sub); margin-left:6px; cursor:pointer;">
-                <input type="checkbox" id="chkExternalCustom" style="width:auto; margin:0;" />
-                <span>외부 식당 주소 입력</span>
-              </label>
+              <span style="font-size:13px; color:var(--text-sub);">분 (식사 시간)</span>
             </div>
             <div id="externalMealBox" class="hidden" style="margin-top:10px; padding:12px; border-radius:12px; background:var(--surface-muted); border:1px solid var(--border);">
               <div style="font-size:12.5px; font-weight:700; color:var(--text-sub); margin-bottom:8px;">🍽️ 외부 식당 정보 (입력 시 식당→골프장 이동시간 포함)</div>
@@ -398,7 +393,7 @@
       let checkinMin = Number(getLS(K.checkin, "20"));
       let breakfastMin = Number(getLS(K.breakfast, "0"));
       let prepMin = Number(getLS(K.prep, "30"));
-      let externalMeal = getLS(K.extMeal, breakfastMin === 70 ? "1" : "0") === "1";
+      let externalMeal = getLS(K.extMeal, (breakfastMin !== 0 && breakfastMin !== 50) ? "1" : "0") === "1";
       let restName = getLS(K.restName, "");
       let restAddr = getLS(K.restAddr, "");
       let waypoints = [];
@@ -547,11 +542,16 @@
             if (!isPreset) input.value = String(val);
           }
         }
-        syncUI(cur, false);
+        syncUI(cur, name === "breakfast" && externalMeal);
         btns.forEach((b) => {
           b.onclick = () => {
             if (b.dataset.custom === "true") {
-              syncUI(Number(input?.value || cur || 0), true);
+              let nextVal = Number(input?.value || cur || 0);
+              if (name === "breakfast" && (nextVal === 0 || nextVal === 50)) {
+                nextVal = 70;
+              }
+              syncUI(nextVal, true);
+              onChg(nextVal, b);
               if (input) input.focus();
             } else {
               const v = Number(b.dataset.val);
@@ -561,7 +561,7 @@
           };
         });
         if (input) {
-          input.oninput = () => onChg(Math.max(0, Number(input.value || 0)));
+          input.oninput = () => onChg(Math.max(0, Number(input.value || 0)), customBtn);
         }
       }
       setupSeg("checkin", checkinMin, (v) => { checkinMin = v; setLS(K.checkin, String(v)); });
@@ -579,16 +579,8 @@
       setupSeg("prep", prepMin, (v) => { prepMin = v; setLS(K.prep, String(v)); });
 
       function syncExternalMealUI() {
-        const show = externalMeal && breakfastMin > 0;
+        const show = externalMeal;
         $("externalMealBox").classList.toggle("hidden", !show);
-        if ($("chkExternalCustom")) $("chkExternalCustom").checked = externalMeal;
-      }
-      if ($("chkExternalCustom")) {
-        $("chkExternalCustom").addEventListener("change", (e) => {
-          externalMeal = e.target.checked;
-          setLS(K.extMeal, externalMeal ? "1" : "0");
-          syncExternalMealUI();
-        });
       }
       $("restNameInput").value = restName;
       $("restAddrInput").value = restAddr;
