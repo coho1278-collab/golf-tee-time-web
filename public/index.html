@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>골프 출발 계산기</title>
+  <title>골프 예상출발 시간 계산기</title>
   <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
   <style>
     :root {
@@ -191,7 +191,7 @@
       <div class="header-top">
         <div class="brand">
           <div>
-            <h1 class="brand-title">⛳ 골프 출발 계산기</h1>
+            <h1 class="brand-title">⛳ 골프 예상출발 시간 계산기</h1>
             <div class="brand-sub">티오프 기준 역산 · 동반자 픽업 · 일정 공유</div>
           </div>
         </div>
@@ -259,10 +259,6 @@
 
         <section class="card">
           <div class="card-head"><div class="card-title">🕒 티오프 & 준비 여유</div></div>
-          <div class="field">
-            <label class="label">전체 제목 (선택 · 공유 일정 맨 위)</label>
-            <input type="text" id="customTitleInput" placeholder="예: 12/14 태광CC 번개 라운딩 (비우면 자동 생성)" />
-          </div>
           <div class="row-2" style="margin-bottom:12px;">
             <div class="field"><label class="label">라운딩 날짜</label><div class="dt-box"><span id="roundDateLabel">2026. 12. 14.</span><input type="date" id="roundDate" /></div></div>
             <div class="field"><label class="label">티오프 시각</label><div class="dt-box"><span id="teeTimeLabel">오전 7:30</span><input type="time" id="teeTime" /></div></div>
@@ -377,7 +373,7 @@
         course: "gw_course_v1", originAddr: "gw_origin_addr_v1", originLabel: "gw_origin_label_v1",
         date: "gw_date_v1", tee: "gw_tee_v1", checkin: "gw_checkin_v1", breakfast: "gw_breakfast_v1",
         prep: "gw_prep_v1", waypoints: "gw_waypoints_v1", lastResult: "gw_last_result_v1",
-        title: "gw_title_v1", extMeal: "gw_ext_meal_v1", restName: "gw_rest_name_v1", restAddr: "gw_rest_addr_v1"
+        extMeal: "gw_ext_meal_v1", restName: "gw_rest_name_v1", restAddr: "gw_rest_addr_v1"
       };
       const getLS = (k, f) => { try { const v = localStorage.getItem(k); return v !== null ? v : f; } catch { return f; } };
       const setLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -402,7 +398,6 @@
       let checkinMin = Number(getLS(K.checkin, "20"));
       let breakfastMin = Number(getLS(K.breakfast, "0"));
       let prepMin = Number(getLS(K.prep, "30"));
-      let customTitle = getLS(K.title, "");
       let externalMeal = getLS(K.extMeal, breakfastMin === 70 ? "1" : "0") === "1";
       let restName = getLS(K.restName, "");
       let restAddr = getLS(K.restAddr, "");
@@ -583,12 +578,6 @@
       });
       setupSeg("prep", prepMin, (v) => { prepMin = v; setLS(K.prep, String(v)); });
 
-      $("customTitleInput").value = customTitle;
-      $("customTitleInput").addEventListener("input", (e) => {
-        customTitle = e.target.value;
-        setLS(K.title, customTitle);
-      });
-
       function syncExternalMealUI() {
         const show = externalMeal && breakfastMin > 0;
         $("externalMealBox").classList.toggle("hidden", !show);
@@ -685,15 +674,14 @@
               origin: originAddr, originLabel: originLabel || "출발지",
               destination: selectedCourse.address || selectedCourse.name, destinationName: selectedCourse.name,
               date: roundDate, teeTime, checkinMinutes: checkinMin, breakfastMinutes: breakfastMin, prepMinutes: prepMin,
-              externalMeal, restaurantName: restName, restaurantAddr: restAddr, title: customTitle,
+              externalMeal, restaurantName: restName, restaurantAddr: restAddr,
               waypoints
             })
           });
           const d = await r.json();
           if (!d.ok) throw new Error(d.error || "계산 실패");
-          const boardTag = (customTitle || "").trim() || selectedCourse.name;
-          setLS(K.lastResult, JSON.stringify({ courseName: boardTag, data: d }));
-          renderResult(d, boardTag);
+          setLS(K.lastResult, JSON.stringify({ courseName: selectedCourse.name, data: d }));
+          renderResult(d, selectedCourse.name);
         } catch (e) {
           $("errorBox").textContent = e.message; $("errorBox").style.display = "block";
         } finally {
