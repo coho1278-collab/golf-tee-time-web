@@ -167,6 +167,43 @@
       padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s;
     }
     .toast.show { opacity: 0.94; }
+    .two-p-wrap { margin-top: 10px; }
+    .two-p-toggle {
+      width: 100%; display: flex; align-items: center; justify-content: space-between;
+      padding: 9px 12px; border-radius: 11px; border: 1px dashed var(--green-mid);
+      background: var(--green-soft); color: var(--green); font-size: 13px; font-weight: 700; cursor: pointer;
+    }
+    .two-p-panel {
+      margin-top: 8px; padding: 10px; border-radius: 12px;
+      background: var(--surface-muted); border: 1px solid var(--border);
+    }
+    .two-p-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .two-p-tab {
+      padding: 5px 10px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text-sub); font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .two-p-tab.active {
+      background: var(--green); color: #fff; border-color: var(--green);
+    }
+    .two-p-list {
+      max-height: 250px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px;
+    }
+    .two-p-item {
+      text-align: left; width: 100%; padding: 9px 11px; border-radius: 10px;
+      background: var(--surface); border: 1px solid var(--border); cursor: pointer; color: var(--text);
+    }
+    .two-p-item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .two-p-item-name { font-weight: 700; font-size: 13.5px; }
+    .two-p-item-area { font-size: 11.5px; font-weight: 600; color: var(--text-sub); flex-shrink: 0; }
+    .two-p-item-addr { font-size: 11.5px; color: var(--text-sub); margin-top: 2px; }
+    .two-p-item-note {
+      display: inline-block; margin-top: 5px; padding: 2px 7px; border-radius: 6px;
+      background: var(--gold-soft); color: var(--text); font-size: 11.5px; font-weight: 600;
+    }
+    .selected-course-note {
+      display: inline-block; margin-top: 5px; padding: 2px 8px; border-radius: 6px;
+      background: var(--gold-soft); color: var(--text); font-size: 12px; font-weight: 600;
+    }
     .hidden { display: none !important; }
     .header-actions {
       display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0;
@@ -220,6 +257,7 @@
             <div>
               <div class="selected-course-name" id="selectedCourseName">-</div>
               <div class="selected-course-addr" id="selectedCourseAddr">-</div>
+              <div class="selected-course-note hidden" id="selectedCourseNote"></div>
             </div>
           </div>
           <div id="coursePickerBody">
@@ -228,6 +266,21 @@
               <button type="button" class="btn-search" id="btnSearchCourse">검색</button>
             </div>
             <div class="chips" id="presetChips"></div>
+            <div class="two-p-wrap">
+              <button type="button" class="two-p-toggle" id="btnToggleTwoP">
+                <span>🏌️ 2인 라운드 가능 구장 (충청·전라·경상 26곳)</span>
+                <span id="twoPArrow">▾</span>
+              </button>
+              <div class="two-p-panel hidden" id="twoPPanel">
+                <div class="two-p-tabs" id="twoPTabs">
+                  <button type="button" class="two-p-tab active" data-region="전체">전체 26</button>
+                  <button type="button" class="two-p-tab" data-region="충청">충청 10</button>
+                  <button type="button" class="two-p-tab" data-region="전라">전라 8</button>
+                  <button type="button" class="two-p-tab" data-region="경상">경상 8</button>
+                </div>
+                <div class="two-p-list" id="twoPList"></div>
+              </div>
+            </div>
             <div class="search-results hidden" id="searchResults"></div>
           </div>
         </section>
@@ -406,6 +459,13 @@
         if (selectedCourse) {
           $("selectedCourseName").textContent = selectedCourse.name;
           $("selectedCourseAddr").textContent = selectedCourse.address || "";
+          const noteEl = $("selectedCourseNote");
+          if (selectedCourse.note) {
+            noteEl.textContent = "2인 포인트: " + selectedCourse.note;
+            noteEl.classList.remove("hidden");
+          } else {
+            noteEl.classList.add("hidden");
+          }
           $("selectedCourseBox").classList.remove("hidden");
           $("btnChangeCourse").classList.remove("hidden");
           $("coursePickerBody").classList.add("hidden");
@@ -415,6 +475,75 @@
           $("coursePickerBody").classList.remove("hidden");
         }
       }
+
+      const TWO_PLAYER_COURSES = [
+        { region: "충청", area: "충북 제천", name: "에콜리안 제천CC", address: "충북 제천시 고암동 1258", note: "2인 내장시 3인그린피, 인당 카트비" },
+        { region: "충청", area: "충북 음성", name: "모나크CC", address: "충북 음성군 금왕읍 대금로1851번길 3-14", note: "주중 지정시간대" },
+        { region: "충청", area: "충북 음성", name: "감곡CC", address: "충북 음성군 감곡면 오갑길 195", note: "2인 카트비 6만원" },
+        { region: "충청", area: "충북 충주", name: "센테리움CC", address: "충북 충주시 노은면 솔고개로 750", note: "2인 라운드시 꼬치어묵2+막걸리1 제공" },
+        { region: "충청", area: "충북 충주", name: "일레븐CC", address: "충북 충주시 앙성면 북부로 980", note: "주중" },
+        { region: "충청", area: "충남 부여", name: "롯데스카이힐CC 부여", address: "충남 부여군 규암면 백제문로 470", note: "12/21부터, 선착순 1일 4팀" },
+        { region: "충청", area: "충남 태안", name: "솔라고CC", address: "충남 태안군 태안읍 기업도시9길 176", note: "노캐디 가능, 어묵탕 제공" },
+        { region: "충청", area: "충남 공주", name: "골드리버CC(9홀)", address: "충남 공주시 의당면 신성말길 67-38", note: "평일 2일전, 주말/공휴일 1일전 잔여티, 노캐디 가능" },
+        { region: "충청", area: "충남 논산", name: "더힐CC", address: "충남 논산시 상월면 선비로 1079", note: "주중, 3일전 잔여티" },
+        { region: "충청", area: "충남 금산", name: "에딘버러CC", address: "충남 금산군 진산면 살구정길 167", note: "2인 라운드 가능" },
+        { region: "전라", area: "광주 광산구", name: "광산CC(9홀)", address: "광주 광산구 오목내길 26", note: "2인 내장시 3인그린피, 노캐디" },
+        { region: "전라", area: "전북 군산", name: "군산CC(레귤러 코스)", address: "전북특별자치도 군산시 옥서면 남군산로 1685-53", note: "노캐디 선택시 페어웨이 카트 6만원" },
+        { region: "전라", area: "전북 김제", name: "더나인GC(9홀)", address: "전북특별자치도 김제시 금구면 대화1길 8-75", note: "12월 카트비 면제" },
+        { region: "전라", area: "전남 영암", name: "골프존카운티 영암45(짐앵코스)", address: "전남 영암군 삼호읍 난전리 2156-8", note: "노캐디, 2인승 카트비 5만원" },
+        { region: "전라", area: "전남 영광", name: "에콜리안 영광CC(9홀)", address: "전남 영광군 영광읍 월현로1길 40", note: "주중, 2인 내장시 3인그린피" },
+        { region: "전라", area: "전남 나주", name: "나주힐스CC(9홀)", address: "전남 나주시 세지면 신지로 806", note: "2인 내장시 3인그린피, 노캐디" },
+        { region: "전라", area: "전남 함평", name: "함평천지CC(9홀)", address: "전남 함평군 함평읍 함장로 889-11", note: "3부 2인 가능, 노캐디" },
+        { region: "전라", area: "전남 여수", name: "디오션CC", address: "전라남도 여수시 화양면 안포리 638-1", note: "2인 카트비 5만원" },
+        { region: "경상", area: "대구 달성군", name: "냉천CC(9홀)", address: "대구 달성군 가창면 가창로 1037-9", note: "주중, 노캐디" },
+        { region: "경상", area: "울산 울주군", name: "오르비스CC", address: "울산광역시 울주군 온양읍 남창로 813-70", note: "크리스마스 12/24~25일 2인 라운드" },
+        { region: "경상", area: "경북 상주", name: "블루원상주CC", address: "경북 상주시 모서면 화현3길 127", note: "노캐디 가능" },
+        { region: "경상", area: "경북 경주", name: "코오롱가든GC(9홀)", address: "경상북도 경주시 불국로 289-17", note: "노캐디" },
+        { region: "경상", area: "경남 양산", name: "양산동원로얄CC", address: "경남 양산시 어실로 380-45", note: "주중 1부" },
+        { region: "경상", area: "경남 거창", name: "거창CC(9홀)", address: "경남 거창군 가조면 우륵길 410-284", note: "1회 라운드 (18홀x)" },
+        { region: "경상", area: "경남 거제", name: "거제뷰CC", address: "경남 거제시 거제면 두동로 259-80", note: "주중, 2인 내장시 3인그린피" },
+        { region: "경상", area: "부산 강서구", name: "해라CC(9홀)", address: "부산 강서구 과학산단로306번길 77", note: "노캐디, 카트비 무료, 인당 그린피1만원 추가" }
+      ];
+      let activeTwoPRegion = "전체";
+      function renderTwoPList() {
+        const listEl = $("twoPList");
+        listEl.innerHTML = "";
+        const filtered = activeTwoPRegion === "전체" ? TWO_PLAYER_COURSES : TWO_PLAYER_COURSES.filter((c) => c.region === activeTwoPRegion);
+        filtered.forEach((c) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "two-p-item";
+          b.innerHTML = `
+            <div class="two-p-item-top">
+              <span class="two-p-item-name">${c.name}</span>
+              <span class="two-p-item-area">${c.area}</span>
+            </div>
+            <div class="two-p-item-addr">${c.address}</div>
+            ${c.note ? `<div class="two-p-item-note">${c.note}</div>` : ""}
+          `;
+          b.addEventListener("click", () => {
+            selectedCourse = { name: c.name, address: c.address, note: c.note };
+            setLS(K.course, JSON.stringify(selectedCourse));
+            renderCourse();
+          });
+          listEl.appendChild(b);
+        });
+      }
+      $("btnToggleTwoP").addEventListener("click", () => {
+        const panel = $("twoPPanel");
+        const isHidden = panel.classList.contains("hidden");
+        panel.classList.toggle("hidden", !isHidden);
+        $("twoPArrow").textContent = isHidden ? "▴" : "▾";
+        if (isHidden) renderTwoPList();
+      });
+      document.querySelectorAll("#twoPTabs .two-p-tab").forEach((tab) => {
+        tab.addEventListener("click", () => {
+          document.querySelectorAll("#twoPTabs .two-p-tab").forEach((t) => t.classList.remove("active"));
+          tab.classList.add("active");
+          activeTwoPRegion = tab.dataset.region;
+          renderTwoPList();
+        });
+      });
       $("btnChangeCourse").addEventListener("click", () => {
         $("selectedCourseBox").classList.add("hidden");
         $("btnChangeCourse").classList.add("hidden");
