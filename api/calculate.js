@@ -112,6 +112,10 @@ export default async function handler(req, res) {
   const checkinMin = body.checkinMinutes !== undefined && body.checkinMinutes !== null ? Number(body.checkinMinutes) : 20;
   const breakfastMin = body.breakfastMinutes !== undefined && body.breakfastMinutes !== null ? Number(body.breakfastMinutes) : 0;
   const prepMin = body.prepMinutes !== undefined && body.prepMinutes !== null ? Number(body.prepMinutes) : 30;
+  const externalMeal = Boolean(body.externalMeal);
+  const restaurantName = (body.restaurantName || "").trim();
+  const restaurantAddr = (body.restaurantAddr || "").trim();
+  const customTitle = (body.title || "").trim();
   const waypoints = (body.waypoints || []).filter((w) => (w.address || "").trim());
 
   if (!origin || !dest || !dateStr || !teeTimeStr) {
@@ -123,17 +127,30 @@ export default async function handler(req, res) {
     return res.status(400).json({ ok: false, error: "날짜 또는 시간 형식이 올바르지 않습니다." });
   }
 
-  const courseArriveDt = new Date(teeDt.getTime() - (checkinMin + breakfastMin) * 60000);
+  const hasExternalStop = externalMeal && breakfastMin > 0 && Boolean(restaurantAddr);
+  const courseArriveDt = hasExternalStop
+    ? new Date(teeDt.getTime() - checkinMin * 60000)
+    : new Date(teeDt.getTime() - (checkinMin + breakfastMin) * 60000);
 
-  const points = [{ address: origin, label: originLabel, stopMinutes: 0 }];
+  const points = [{ address: origin, label: originLabel, stopMinutes: 0, kind: "origin" }];
   waypoints.forEach((w, idx) => {
     points.push({
       address: w.address.trim(),
       label: (w.label || `경유지 ${idx + 1}`).trim(),
-      stopMinutes: Number(w.stopMinutes || 5)
+      stopMinutes: Number(w.stopMinutes || 5),
+      kind: "pickup"
     });
   });
-  points.push({ address: dest, label: destName, stopMinutes: 0 });
+  if (hasExternalStop) {
+    points.push({
+      address: restaurantAddr,
+      label: restaurantName || restaurantAddr,
+      stopMinutes: breakfastMin,
+      kind: "restaurant",
+      restaurantAddr
+    });
+  }
+  points.push({ address: dest, label: destName, stopMinutes: 0, kind: "course" });
 
   try {
     const coords = [];
@@ -185,28 +202,40 @@ export default async function handler(req, res) {
         kind: "depart"
       });
       if (idx < legs.length - 1) {
-        const stopM = points[idx + 1].stopMinutes;
-        timeline.push({
-          time: leg.arriveTime,
-          title: leg.toLabel,
-          detail: `픽업/정차 약 ${stopM}분`,
-          kind: "pickup"
-        });
+        const stopPt = points[idx + 1];
+        const stopM = stopPt.stopMinutes;
+        if (stopPt.kind === "restaurant") {
+          timeline.push({
+            time: leg.arriveTime,
+            title: `${leg.toLabel} 도착 (외부식사)`,
+            detail: `${stopPt.restaurantAddr} · 식사 약 ${stopM}분`,
+            kind: "pickup"
+          });
+        } else {
+          timeline.push({
+            time: leg.arriveTime,
+            title: leg.toLabel,
+            detail: `픽업/정차 약 ${stopM}분`,
+            kind: "pickup"
+          });
+        }
       }
     });
 
     const breakfastLabel =
       breakfastMin === 50
         ? "클럽하우스 식사 50분"
-        : breakfastMin === 70
-        ? "외부식사 70분"
+        : externalMeal
+        ? `외부식사 ${breakfastMin}분`
         : `식사 ${breakfastMin}분`;
 
     timeline.push({
       time: fmtHM(courseArriveDt),
-      title: breakfastMin === 70 ? `${destName} 인근 식당 도착` : `${destName} 도착`,
+      title: !hasExternalStop && externalMeal && breakfastMin > 0 ? `${destName} 인근 식당 도착` : `${destName} 도착`,
       detail:
-        breakfastMin > 0
+        hasExternalStop
+          ? `티오프 ${checkinMin}분 전 도착 (백드롭·환복)`
+          : breakfastMin > 0
           ? `${breakfastLabel} + 체크인·환복 ${checkinMin}분 여유`
           : `티오프 ${checkinMin}분 전 도착 (백드롭·환복)`,
       kind: "arrive"
@@ -218,12 +247,27 @@ export default async function handler(req, res) {
       kind: "tee"
     });
 
-    const shareLines = [`[${dateStr} ${destName} 라운딩 일정 (티오프 ${fmtHM(teeDt)})]`];
+    const titleLine = customTitle
+      ? (customTitle.startsWith("[") ? customTitle : `[${customTitle}]`)
+      : `[${dateStr} ${destName} 라운딩 일정 (티오프 ${fmtHM(teeDt)})]`;
+
+    const shareLines = [titleLine];
     legs.forEach((leg, idx) => {
       if (idx === 0) shareLines.push(`• ${leg.departTime} ${leg.fromLabel} 출발`);
-      if (idx < legs.length - 1) shareLines.push(`• ${leg.arriveTime} ${leg.toLabel}`);
+      if (idx < legs.length - 1) {
+        const stopPt = points[idx + 1];
+        if (stopPt.kind === "restaurant") {
+          const rLabel = restaurantName && restaurantName !== restaurantAddr
+            ? `${restaurantName} (${restaurantAddr})`
+            : restaurantAddr;
+          shareLines.push(`• ${leg.arriveTime} ${rLabel} 도착 (식사 ${stopPt.stopMinutes}분)`);
+          shareLines.push(`• ${legs[idx + 1].departTime} 식당 출발 → ${destName}`);
+        } else {
+          shareLines.push(`• ${leg.arriveTime} ${leg.toLabel}`);
+        }
+      }
     });
-    shareLines.push(`• ${fmtHM(courseArriveDt)} 골프장 도착`);
+    shareLines.push(`• ${fmtHM(courseArriveDt)} ${destName} 도착`);
     shareLines.push(`• ${fmtHM(teeDt)} 티오프`);
 
     return res.status(200).json({

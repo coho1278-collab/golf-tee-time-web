@@ -259,6 +259,10 @@
 
         <section class="card">
           <div class="card-head"><div class="card-title">🕒 티오프 & 준비 여유</div></div>
+          <div class="field">
+            <label class="label">전체 제목 (선택 · 공유 일정 맨 위)</label>
+            <input type="text" id="customTitleInput" placeholder="예: 12/14 태광CC 번개 라운딩 (비우면 자동 생성)" />
+          </div>
           <div class="row-2" style="margin-bottom:12px;">
             <div class="field"><label class="label">라운딩 날짜</label><div class="dt-box"><span id="roundDateLabel">2026. 12. 14.</span><input type="date" id="roundDate" /></div></div>
             <div class="field"><label class="label">티오프 시각</label><div class="dt-box"><span id="teeTimeLabel">오전 7:30</span><input type="time" id="teeTime" /></div></div>
@@ -278,14 +282,36 @@
           <div class="field">
             <label class="label">식사</label>
             <div class="seg-group" data-seg="breakfast">
-              <button type="button" class="seg-btn active" data-val="0">없음</button>
-              <button type="button" class="seg-btn" data-val="50">클하(50분)</button>
-              <button type="button" class="seg-btn" data-val="70">외부(70분)</button>
+              <button type="button" class="seg-btn active" data-val="0" data-meal="none">없음</button>
+              <button type="button" class="seg-btn" data-val="50" data-meal="club">클하(50분)</button>
+              <button type="button" class="seg-btn" data-val="70" data-meal="external">외부(70분)</button>
               <button type="button" class="seg-btn" data-custom="true">직접입력</button>
             </div>
             <div class="custom-min-row hidden" data-custom-box="breakfast" style="display:flex; align-items:center; gap:8px; margin-top:7px;">
               <input type="number" min="0" max="240" placeholder="분 입력" style="width:110px;" />
               <span style="font-size:13px; color:var(--text-sub);">분</span>
+              <label style="display:inline-flex; align-items:center; gap:5px; font-size:12.5px; color:var(--text-sub); margin-left:6px; cursor:pointer;">
+                <input type="checkbox" id="chkExternalCustom" style="width:auto; margin:0;" />
+                <span>외부 식당 주소 입력</span>
+              </label>
+            </div>
+            <div id="externalMealBox" class="hidden" style="margin-top:10px; padding:12px; border-radius:12px; background:var(--surface-muted); border:1px solid var(--border);">
+              <div style="font-size:12.5px; font-weight:700; color:var(--text-sub); margin-bottom:8px;">🍽️ 외부 식당 정보 (입력 시 식당→골프장 이동시간 포함)</div>
+              <div class="search-row" style="margin-bottom:8px;">
+                <input type="text" id="restQuery" placeholder="식당 검색 (예: 태광CC 해장국)" style="background:var(--surface);" />
+                <button type="button" class="btn-search" id="btnSearchRest">검색</button>
+              </div>
+              <div class="search-results hidden" id="restSearchResults" style="margin-bottom:8px;"></div>
+              <div class="row-2">
+                <div class="field" style="margin-bottom:0;">
+                  <label class="label">식당 이름</label>
+                  <input type="text" id="restNameInput" placeholder="예: 용인 순대국" style="background:var(--surface);" />
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                  <label class="label">식당 주소</label>
+                  <input type="text" id="restAddrInput" placeholder="도로명 주소 또는 장소명" style="background:var(--surface);" />
+                </div>
+              </div>
             </div>
           </div>
           <div class="field">
@@ -350,7 +376,8 @@
       const K = {
         course: "gw_course_v1", originAddr: "gw_origin_addr_v1", originLabel: "gw_origin_label_v1",
         date: "gw_date_v1", tee: "gw_tee_v1", checkin: "gw_checkin_v1", breakfast: "gw_breakfast_v1",
-        prep: "gw_prep_v1", waypoints: "gw_waypoints_v1", lastResult: "gw_last_result_v1"
+        prep: "gw_prep_v1", waypoints: "gw_waypoints_v1", lastResult: "gw_last_result_v1",
+        title: "gw_title_v1", extMeal: "gw_ext_meal_v1", restName: "gw_rest_name_v1", restAddr: "gw_rest_addr_v1"
       };
       const getLS = (k, f) => { try { const v = localStorage.getItem(k); return v !== null ? v : f; } catch { return f; } };
       const setLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -375,6 +402,10 @@
       let checkinMin = Number(getLS(K.checkin, "20"));
       let breakfastMin = Number(getLS(K.breakfast, "0"));
       let prepMin = Number(getLS(K.prep, "30"));
+      let customTitle = getLS(K.title, "");
+      let externalMeal = getLS(K.extMeal, breakfastMin === 70 ? "1" : "0") === "1";
+      let restName = getLS(K.restName, "");
+      let restAddr = getLS(K.restAddr, "");
       let waypoints = [];
       try { waypoints = JSON.parse(getLS(K.waypoints, "[]")) || []; } catch {}
 
@@ -530,7 +561,7 @@
             } else {
               const v = Number(b.dataset.val);
               syncUI(v, false);
-              onChg(v);
+              onChg(v, b);
             }
           };
         });
@@ -539,8 +570,76 @@
         }
       }
       setupSeg("checkin", checkinMin, (v) => { checkinMin = v; setLS(K.checkin, String(v)); });
-      setupSeg("breakfast", breakfastMin, (v) => { breakfastMin = v; setLS(K.breakfast, String(v)); });
+      setupSeg("breakfast", breakfastMin, (v, btn) => {
+        breakfastMin = v;
+        setLS(K.breakfast, String(v));
+        if (btn && btn.dataset.meal === "external") {
+          externalMeal = true;
+        } else if (btn && (btn.dataset.meal === "none" || btn.dataset.meal === "club")) {
+          externalMeal = false;
+        }
+        setLS(K.extMeal, externalMeal ? "1" : "0");
+        syncExternalMealUI();
+      });
       setupSeg("prep", prepMin, (v) => { prepMin = v; setLS(K.prep, String(v)); });
+
+      $("customTitleInput").value = customTitle;
+      $("customTitleInput").addEventListener("input", (e) => {
+        customTitle = e.target.value;
+        setLS(K.title, customTitle);
+      });
+
+      function syncExternalMealUI() {
+        const show = externalMeal && breakfastMin > 0;
+        $("externalMealBox").classList.toggle("hidden", !show);
+        if ($("chkExternalCustom")) $("chkExternalCustom").checked = externalMeal;
+      }
+      if ($("chkExternalCustom")) {
+        $("chkExternalCustom").addEventListener("change", (e) => {
+          externalMeal = e.target.checked;
+          setLS(K.extMeal, externalMeal ? "1" : "0");
+          syncExternalMealUI();
+        });
+      }
+      $("restNameInput").value = restName;
+      $("restAddrInput").value = restAddr;
+      $("restNameInput").addEventListener("input", (e) => { restName = e.target.value; setLS(K.restName, restName); });
+      $("restAddrInput").addEventListener("input", (e) => { restAddr = e.target.value; setLS(K.restAddr, restAddr); });
+      syncExternalMealUI();
+
+      async function doSearchRest() {
+        const q = $("restQuery").value.trim(); if (!q) return;
+        $("btnSearchRest").disabled = true; $("btnSearchRest").textContent = "검색중";
+        $("restSearchResults").innerHTML = ""; $("restSearchResults").classList.remove("hidden");
+        try {
+          const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+          const d = await r.json();
+          if (!d.ok || !d.places?.length) {
+            $("restSearchResults").textContent = "검색 결과가 없어요.";
+          } else {
+            d.places.forEach((p) => {
+              const item = document.createElement("button"); item.type = "button"; item.className = "place-item";
+              item.style.background = "var(--surface)";
+              const n = document.createElement("div"); n.className = "place-item-name"; n.textContent = p.name;
+              const a = document.createElement("div"); a.className = "place-item-addr"; a.textContent = p.address || "";
+              item.appendChild(n); item.appendChild(a);
+              item.addEventListener("click", () => {
+                restName = p.name || "";
+                restAddr = p.address || p.name || "";
+                $("restNameInput").value = restName;
+                $("restAddrInput").value = restAddr;
+                setLS(K.restName, restName);
+                setLS(K.restAddr, restAddr);
+                $("restSearchResults").classList.add("hidden");
+              });
+              $("restSearchResults").appendChild(item);
+            });
+          }
+        } catch { $("restSearchResults").textContent = "검색 중 오류가 났어요."; }
+        finally { $("btnSearchRest").disabled = false; $("btnSearchRest").textContent = "검색"; }
+      }
+      $("btnSearchRest").addEventListener("click", doSearchRest);
+      $("restQuery").addEventListener("keydown", (e) => { if (e.key === "Enter") doSearchRest(); });
 
       let lastShareText = "";
       function renderResult(data, courseName) {
@@ -585,13 +684,16 @@
             body: JSON.stringify({
               origin: originAddr, originLabel: originLabel || "출발지",
               destination: selectedCourse.address || selectedCourse.name, destinationName: selectedCourse.name,
-              date: roundDate, teeTime, checkinMinutes: checkinMin, breakfastMinutes: breakfastMin, prepMinutes: prepMin, waypoints
+              date: roundDate, teeTime, checkinMinutes: checkinMin, breakfastMinutes: breakfastMin, prepMinutes: prepMin,
+              externalMeal, restaurantName: restName, restaurantAddr: restAddr, title: customTitle,
+              waypoints
             })
           });
           const d = await r.json();
           if (!d.ok) throw new Error(d.error || "계산 실패");
-          setLS(K.lastResult, JSON.stringify({ courseName: selectedCourse.name, data: d }));
-          renderResult(d, selectedCourse.name);
+          const boardTag = (customTitle || "").trim() || selectedCourse.name;
+          setLS(K.lastResult, JSON.stringify({ courseName: boardTag, data: d }));
+          renderResult(d, boardTag);
         } catch (e) {
           $("errorBox").textContent = e.message; $("errorBox").style.display = "block";
         } finally {
