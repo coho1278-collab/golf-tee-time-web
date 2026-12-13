@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>골프 출발 계산기</title>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <style>
+    :root {
+      --bg: #f6f4ee;
+      --surface: #ffffff;
+      --surface-muted: #eeebe2;
+      --border: rgba(27, 67, 50, 0.14);
+      --text: #16221b;
+      --text-sub: #5a665f;
+      --green: #1b4332;
+      --green-mid: #2d6a4f;
+      --green-soft: rgba(45, 106, 79, 0.1);
+      --gold: #b78d24;
+      --gold-soft: rgba(183, 141, 36, 0.14);
+      --danger: #b43c3c;
+      --shadow: 0 4px 16px rgba(22, 34, 27, 0.06);
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0f1713;
+        --surface: #17231d;
+        --surface-muted: #1f2e26;
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #eef2ee;
+        --text-sub: #9aa8a0;
+        --green: #388e66;
+        --green-mid: #52b788;
+        --green-soft: rgba(82, 183, 136, 0.14);
+        --gold: #d9b14a;
+        --gold-soft: rgba(217, 177, 74, 0.16);
+        --danger: #e06c6c;
+        --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+      }
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--text);
+      font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+      font-size: 15px; line-height: 1.45;
+    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); }
+    .header {
+      background: linear-gradient(135deg, #163729 0%, #245740 100%);
+      color: #f8f7f3; border-radius: 20px; padding: 18px 20px; margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-title { font-size: 20px; font-weight: 800; margin: 0; }
+    .brand-sub { font-size: 12px; opacity: 0.82; margin-top: 2px; }
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 4px 9px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(255, 255, 255, 0.2); white-space: nowrap;
+    }
+    .layout-grid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 760px) { .layout-grid { grid-template-columns: 1.05fr 0.95fr; align-items: start; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow); margin-bottom: 14px;
+    }
+    .card:last-child { margin-bottom: 0; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+    .card-title { font-size: 14px; font-weight: 700; color: var(--text-sub); }
+    .btn-ghost {
+      background: var(--surface-muted); color: var(--text); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px 11px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .selected-course {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; background: var(--green-soft); border: 1.5px solid var(--green-mid); border-radius: 14px;
+    }
+    .selected-course-name { font-size: 17px; font-weight: 700; }
+    .selected-course-addr { font-size: 12.5px; color: var(--text-sub); margin-top: 2px; }
+    .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    input, select {
+      width: 100%; max-width: 100%; min-width: 0; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--surface-muted); color: var(--text); font-size: 14.5px; font-family: inherit; outline: none;
+    }
+    .dt-box {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      width: 100%; height: 42px; padding: 0 10px; border-radius: 11px; border: 1px solid var(--border);
+      background: var(--surface-muted); color: var(--text); font-size: 14.5px; font-weight: 600;
+      overflow: hidden; white-space: nowrap; cursor: pointer;
+    }
+    .dt-box:hover { border-color: var(--green-mid); }
+    .dt-box input[type="date"], .dt-box input[type="time"] {
+      position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0;
+      cursor: pointer; margin: 0; padding: 0; border: 0; z-index: 2;
+    }
+    .dt-box input[type="date"]::-webkit-calendar-picker-indicator,
+    .dt-box input[type="time"]::-webkit-calendar-picker-indicator {
+      position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+    }
+    input:focus { border-color: var(--green-mid); background: var(--surface); }
+    .btn-search {
+      flex-shrink: 0; background: var(--green); color: #fff; border: none; border-radius: 11px;
+      padding: 0 15px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      padding: 7px 11px; border-radius: 999px; background: var(--surface-muted);
+      border: 1px solid var(--border); font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer;
+    }
+    .search-results { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .place-item {
+      text-align: left; width: 100%; padding: 10px 12px; border-radius: 12px;
+      background: var(--surface-muted); border: 1px solid var(--border); cursor: pointer; color: var(--text);
+    }
+    .place-item-name { font-weight: 700; font-size: 14px; }
+    .place-item-addr { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+    .row-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+    .field { margin-bottom: 12px; min-width: 0; }
+    .field:last-child { margin-bottom: 0; }
+    .label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text-sub); margin-bottom: 5px; }
+    .seg-group { display: flex; gap: 5px; flex-wrap: nowrap; }
+    .seg-btn {
+      flex: 1 1 0; min-width: 0; padding: 8px 3px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-muted); color: var(--text); font-size: 12px; font-weight: 600;
+      cursor: pointer; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .seg-btn.active { background: var(--green); color: #fff; border-color: var(--green); }
+    .wp-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+    .wp-box { padding: 10px; border-radius: 12px; background: var(--surface-muted); border: 1px solid var(--border); }
+    .wp-top { display: flex; gap: 8px; margin-bottom: 6px; align-items: center; }
+    .wp-del { flex-shrink: 0; background: transparent; border: none; color: var(--danger); font-size: 13px; font-weight: 700; cursor: pointer; }
+    .btn-primary {
+      width: 100%; padding: 14px; border-radius: 14px; border: none;
+      background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 100%);
+      color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary:disabled { opacity: 0.6; cursor: wait; }
+    .drive-meta {
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 12px;
+      background: var(--gold-soft); border: 1px solid rgba(183, 141, 36, 0.25); font-size: 13px; font-weight: 600; margin-bottom: 14px;
+    }
+    .timeline { position: relative; padding-left: 18px; margin: 4px 0 14px; }
+    .timeline::before { content: ""; position: absolute; left: 5px; top: 8px; bottom: 8px; width: 2px; background: var(--border); }
+    .tl-item { position: relative; padding-bottom: 13px; }
+    .tl-item:last-child { padding-bottom: 0; }
+    .tl-dot {
+      position: absolute; left: -17px; top: 4px; width: 10px; height: 10px; border-radius: 50%;
+      background: var(--green-mid); border: 2px solid var(--surface);
+    }
+    .tl-item.tee .tl-dot { background: var(--gold); width: 12px; height: 12px; left: -18px; }
+    .tl-row { display: flex; align-items: baseline; gap: 10px; }
+    .tl-time { font-weight: 700; font-size: 14.5px; color: var(--green-mid); min-width: 46px; font-variant-numeric: tabular-nums; }
+    .tl-title { font-weight: 700; font-size: 14.5px; }
+    .tl-detail { font-size: 12.5px; color: var(--text-sub); margin-left: 56px; margin-top: 2px; }
+    .actions-row { display: flex; gap: 8px; }
+    .btn-outline {
+      flex: 1; text-align: center; text-decoration: none; padding: 11px 10px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--surface-muted); color: var(--text); font-size: 13.5px; font-weight: 700; cursor: pointer;
+    }
+    .error-box {
+      padding: 11px 13px; border-radius: 12px; background: rgba(180, 60, 60, 0.12);
+      border: 1px solid rgba(180, 60, 60, 0.3); color: var(--danger); font-size: 13.5px; margin-top: 10px; display: none;
+    }
+    .toast {
+      position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #16221b; color: #fff;
+      padding: 9px 16px; border-radius: 999px; font-size: 13px; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+    }
+    .toast.show { opacity: 0.94; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="header">
+      <div class="header-top">
+        <div class="brand">
+          <div>
+            <h1 class="brand-title">⛳ 골프 출발 계산기</h1>
+            <div class="brand-sub">티오프 기준 역산 · 동반자 픽업 · 일정 공유</div>
+          </div>
+        </div>
+        <span class="badge">카카오내비 기준</span>
+      </div>
+    </header>
+
+    <div class="layout-grid">
+      <div>
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">⛳ 골프장</div>
+            <button type="button" class="btn-ghost hidden" id="btnChangeCourse">변경</button>
+          </div>
+          <div class="selected-course hidden" id="selectedCourseBox">
+            <div>
+              <div class="selected-course-name" id="selectedCourseName">-</div>
+              <div class="selected-course-addr" id="selectedCourseAddr">-</div>
+            </div>
+          </div>
+          <div id="coursePickerBody">
+            <div class="search-row">
+              <input type="text" id="courseQuery" placeholder="골프장 이름 검색 (예: 태광CC, 신라CC)" />
+              <button type="button" class="btn-search" id="btnSearchCourse">검색</button>
+            </div>
+            <div class="chips" id="presetChips"></div>
+            <div class="search-results hidden" id="searchResults"></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">🚗 출발지 & 동반자 픽업</div>
+            <button type="button" class="btn-ghost" id="btnToggleOriginEdit">수정</button>
+          </div>
+          <div id="originSummary" style="font-size:14px; font-weight:600; margin-bottom:10px;">
+            <span id="originLabelView">출발지</span>
+            <span style="color:var(--text-sub); font-weight:400; font-size:12.5px; margin-left:6px;" id="originAddrView">주소를 입력해 주세요</span>
+          </div>
+          <div id="originEditBox" class="hidden" style="margin-bottom:12px;">
+            <div class="row-2">
+              <div class="field">
+                <label class="label">표시 이름 (공유용)</label>
+                <input type="text" id="originLabelInput" placeholder="예: 우리 집" />
+              </div>
+              <div class="field">
+                <label class="label">출발 주소</label>
+                <input type="text" id="originAddrInput" placeholder="도로명 주소 또는 장소명" />
+              </div>
+            </div>
+          </div>
+          <div class="wp-list" id="wpList"></div>
+          <button type="button" class="btn-ghost" id="btnAddWp">+ 경유 픽업 추가</button>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><div class="card-title">🕒 티오프 & 준비 여유</div></div>
+          <div class="row-2" style="margin-bottom:12px;">
+            <div class="field"><label class="label">라운딩 날짜</label><div class="dt-box"><span id="roundDateLabel">2026. 12. 14.</span><input type="date" id="roundDate" /></div></div>
+            <div class="field"><label class="label">티오프 시각</label><div class="dt-box"><span id="teeTimeLabel">오전 7:30</span><input type="time" id="teeTime" /></div></div>
+          </div>
+          <div class="field">
+            <label class="label">골프장 도착 여유 (백드롭·체크인·환복)</label>
+            <div class="seg-group" data-seg="checkin">
+              <button type="button" class="seg-btn active" data-val="20">20분</button>
+              <button type="button" class="seg-btn" data-val="60">60분</button>
+              <button type="button" class="seg-btn" data-custom="true">직접입력</button>
+            </div>
+            <div class="custom-min-row hidden" data-custom-box="checkin" style="display:flex; align-items:center; gap:8px; margin-top:7px;">
+              <input type="number" min="0" max="240" placeholder="분 입력" style="width:110px;" />
+              <span style="font-size:13px; color:var(--text-sub);">분</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label">식사</label>
+            <div class="seg-group" data-seg="breakfast">
+              <button type="button" class="seg-btn active" data-val="0">없음</button>
+              <button type="button" class="seg-btn" data-val="50">클하(50분)</button>
+              <button type="button" class="seg-btn" data-val="70">외부(70분)</button>
+              <button type="button" class="seg-btn" data-custom="true">직접입력</button>
+            </div>
+            <div class="custom-min-row hidden" data-custom-box="breakfast" style="display:flex; align-items:center; gap:8px; margin-top:7px;">
+              <input type="number" min="0" max="240" placeholder="분 입력" style="width:110px;" />
+              <span style="font-size:13px; color:var(--text-sub);">분</span>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label">집 기상 후 출발 준비</label>
+            <div class="seg-group" data-seg="prep">
+              <button type="button" class="seg-btn" data-val="10">10분</button>
+              <button type="button" class="seg-btn active" data-val="30">30분</button>
+              <button type="button" class="seg-btn" data-val="60">60분</button>
+              <button type="button" class="seg-btn" data-custom="true">직접입력</button>
+            </div>
+            <div class="custom-min-row hidden" data-custom-box="prep" style="display:flex; align-items:center; gap:8px; margin-top:7px;">
+              <input type="number" min="0" max="240" placeholder="분 입력" style="width:110px;" />
+              <span style="font-size:13px; color:var(--text-sub);">분</span>
+            </div>
+          </div>
+          <button type="button" class="btn-primary" id="btnCalc" style="margin-top:8px;">출발 시간 계산하기</button>
+          <div class="error-box" id="errorBox"></div>
+        </section>
+      </div>
+
+      <div>
+        <section class="card">
+          <div class="card-head">
+            <div class="card-title">📋 티타임 보드</div>
+            <span style="font-size:12px; color:var(--text-sub);" id="resultCourseTag">미계산</span>
+          </div>
+          <div id="emptyResult" style="padding:28px 10px; text-align:center; color:var(--text-sub); font-size:14px;">
+            출발지와 골프장을 고르고<br/><b>출발 시간 계산하기</b>를 눌러주세요.
+          </div>
+          <div id="resultBody" class="hidden">
+            <div class="drive-meta">
+              <span id="metaDrive">총 주행 약 0분 · 0km</span>
+              <span id="metaSource" style="font-size:12px; opacity:0.85;">카카오내비</span>
+            </div>
+            <div class="timeline" id="timelineList"></div>
+            <div style="margin-bottom:12px;">
+              <div style="font-size:12px; font-weight:700; color:var(--text-sub); margin-bottom:5px;">동반자 공유용 일정</div>
+              <pre id="sharePreview" style="margin:0; padding:11px 12px; border-radius:12px; background:var(--surface-muted); border:1px solid var(--border); font-family:inherit; font-size:13px; white-space:pre-wrap;"></pre>
+            </div>
+            <div class="actions-row">
+              <button type="button" class="btn-outline" id="btnCopyShare">일정 복사</button>
+              <a class="btn-outline" id="btnKakaoLink" href="https://map.kakao.com" target="_blank" rel="noopener">카카오맵 보기</a>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <div class="toast" id="toast">복사되었습니다</div>
+
+  <script>
+    (function () {
+      const PRESETS = [
+        { name: "태광CC", address: "경기 용인시 기흥구 흥덕4로 77" },
+        { name: "골드CC", address: "경기 용인시 기흥구 기흥단지로 398" },
+        { name: "기흥CC", address: "경기 화성시 동탄면 풀무골로 112" },
+        { name: "남부CC", address: "경기 용인시 기흥구 보라하갈로 95" },
+        { name: "88CC", address: "경기 용인시 기흥구 석성로 521번길 169" },
+        { name: "블루헤런CC", address: "경기 여주시 대신면 여양로 2042" },
+        { name: "오크밸리CC", address: "강원 원주시 지정면 오크밸리1길 66" }
+      ];
+      const K = {
+        course: "gw_course_v1", originAddr: "gw_origin_addr_v1", originLabel: "gw_origin_label_v1",
+        date: "gw_date_v1", tee: "gw_tee_v1", checkin: "gw_checkin_v1", breakfast: "gw_breakfast_v1",
+        prep: "gw_prep_v1", waypoints: "gw_waypoints_v1", lastResult: "gw_last_result_v1"
+      };
+      const getLS = (k, f) => { try { const v = localStorage.getItem(k); return v !== null ? v : f; } catch { return f; } };
+      const setLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+      const tomorrowStr = () => {
+        const d = new Date(); d.setDate(d.getDate() + 1);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      };
+
+      let selectedCourse = null;
+      try { const r = getLS(K.course, ""); if (r) selectedCourse = JSON.parse(r); } catch {}
+      let originAddr = getLS(K.originAddr, "");
+      let originLabel = getLS(K.originLabel, "출발지");
+      let roundDate = getLS(K.date, tomorrowStr());
+      let teeTime = getLS(K.tee, "07:30");
+      let checkinMin = Number(getLS(K.checkin, "20"));
+      let breakfastMin = Number(getLS(K.breakfast, "0"));
+      let prepMin = Number(getLS(K.prep, "30"));
+      let waypoints = [];
+      try { waypoints = JSON.parse(getLS(K.waypoints, "[]")) || []; } catch {}
+
+      const $ = (id) => document.getElementById(id);
+      const showToast = (msg) => { $("toast").textContent = msg; $("toast").classList.add("show"); setTimeout(() => $("toast").classList.remove("show"), 1800); };
+
+      function renderCourse() {
+        if (selectedCourse) {
+          $("selectedCourseName").textContent = selectedCourse.name;
+          $("selectedCourseAddr").textContent = selectedCourse.address || "";
+          $("selectedCourseBox").classList.remove("hidden");
+          $("btnChangeCourse").classList.remove("hidden");
+          $("coursePickerBody").classList.add("hidden");
+        } else {
+          $("selectedCourseBox").classList.add("hidden");
+          $("btnChangeCourse").classList.add("hidden");
+          $("coursePickerBody").classList.remove("hidden");
+        }
+      }
+      $("btnChangeCourse").addEventListener("click", () => {
+        $("selectedCourseBox").classList.add("hidden");
+        $("btnChangeCourse").classList.add("hidden");
+        $("coursePickerBody").classList.remove("hidden");
+      });
+      PRESETS.forEach((c) => {
+        const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = c.name;
+        b.addEventListener("click", () => { selectedCourse = c; setLS(K.course, JSON.stringify(c)); renderCourse(); });
+        $("presetChips").appendChild(b);
+      });
+
+      async function doSearch() {
+        const q = $("courseQuery").value.trim(); if (!q) return;
+        $("btnSearchCourse").disabled = true; $("btnSearchCourse").textContent = "검색중";
+        $("searchResults").innerHTML = ""; $("searchResults").classList.remove("hidden");
+        try {
+          const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+          const d = await r.json();
+          if (!d.ok || !d.places?.length) {
+            $("searchResults").textContent = "검색 결과가 없어요.";
+          } else {
+            d.places.forEach((p) => {
+              const item = document.createElement("button"); item.type = "button"; item.className = "place-item";
+              const n = document.createElement("div"); n.className = "place-item-name"; n.textContent = p.name;
+              const a = document.createElement("div"); a.className = "place-item-addr"; a.textContent = p.address || "";
+              item.appendChild(n); item.appendChild(a);
+              item.addEventListener("click", () => {
+                selectedCourse = p; setLS(K.course, JSON.stringify(p)); renderCourse();
+                $("searchResults").classList.add("hidden");
+              });
+              $("searchResults").appendChild(item);
+            });
+          }
+        } catch { $("searchResults").textContent = "검색 중 오류가 났어요."; }
+        finally { $("btnSearchCourse").disabled = false; $("btnSearchCourse").textContent = "검색"; }
+      }
+      $("btnSearchCourse").addEventListener("click", doSearch);
+      $("courseQuery").addEventListener("keydown", (e) => { if (e.key === "Enter") doSearch(); });
+
+      function renderOrigin() {
+        $("originLabelView").textContent = originLabel || "출발지";
+        $("originAddrView").textContent = originAddr || "주소를 입력해 주세요";
+        $("originLabelInput").value = originLabel;
+        $("originAddrInput").value = originAddr;
+        if (!originAddr) { $("originEditBox").classList.remove("hidden"); $("btnToggleOriginEdit").textContent = "완료"; }
+      }
+      $("btnToggleOriginEdit").addEventListener("click", () => {
+        const h = $("originEditBox").classList.contains("hidden");
+        $("originEditBox").classList.toggle("hidden", !h);
+        $("btnToggleOriginEdit").textContent = h ? "완료" : "수정";
+      });
+      $("originLabelInput").addEventListener("input", (e) => { originLabel = e.target.value; setLS(K.originLabel, originLabel); $("originLabelView").textContent = originLabel || "출발지"; });
+      $("originAddrInput").addEventListener("input", (e) => { originAddr = e.target.value; setLS(K.originAddr, originAddr); $("originAddrView").textContent = originAddr || "주소를 입력해 주세요"; });
+
+      function renderWaypoints() {
+        $("wpList").innerHTML = "";
+        waypoints.forEach((wp, idx) => {
+          const box = document.createElement("div"); box.className = "wp-box";
+          const top = document.createElement("div"); top.className = "wp-top";
+          const lbl = document.createElement("input"); lbl.type = "text"; lbl.placeholder = "표시 이름"; lbl.value = wp.label || ""; lbl.style.flex = "1";
+          const stp = document.createElement("input"); stp.type = "number"; stp.value = String(wp.stopMinutes ?? 5); stp.style.width = "74px";
+          const unit = document.createElement("span"); unit.style.fontSize = "12px"; unit.textContent = "분";
+          const del = document.createElement("button"); del.type = "button"; del.className = "wp-del"; del.textContent = "삭제";
+          top.append(lbl, stp, unit, del);
+          const addr = document.createElement("input"); addr.type = "text"; addr.placeholder = "픽업 주소"; addr.value = wp.address || "";
+          lbl.addEventListener("input", (e) => { waypoints[idx].label = e.target.value; setLS(K.waypoints, JSON.stringify(waypoints)); });
+          stp.addEventListener("input", (e) => { waypoints[idx].stopMinutes = Number(e.target.value || 0); setLS(K.waypoints, JSON.stringify(waypoints)); });
+          addr.addEventListener("input", (e) => { waypoints[idx].address = e.target.value; setLS(K.waypoints, JSON.stringify(waypoints)); });
+          del.addEventListener("click", () => { waypoints.splice(idx, 1); setLS(K.waypoints, JSON.stringify(waypoints)); renderWaypoints(); });
+          box.append(top, addr); $("wpList").appendChild(box);
+        });
+      }
+      $("btnAddWp").addEventListener("click", () => { waypoints.push({ label: `픽업 ${waypoints.length + 1}`, address: "", stopMinutes: 5 }); setLS(K.waypoints, JSON.stringify(waypoints)); renderWaypoints(); });
+
+      function formatDateDisplay(iso) {
+        if (!iso) return "날짜 선택";
+        const parts = iso.split("-");
+        if (parts.length !== 3) return iso;
+        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        const days = ["일", "월", "화", "수", "목", "금", "토"];
+        const w = Number.isNaN(d.getDay()) ? "" : ` (${days[d.getDay()]})`;
+        return `${parts[0]}. ${Number(parts[1])}. ${Number(parts[2])}.${w}`;
+      }
+      function formatTimeDisplay(hhmm) {
+        if (!hhmm || !hhmm.includes(":")) return "시간 선택";
+        const [hStr, mStr] = hhmm.split(":");
+        const h = Number(hStr);
+        const ampm = h < 12 ? "오전" : "오후";
+        const h12 = h === 0 ? 12 : (h > 12 ? h - 12 : h);
+        return `${ampm} ${h12}:${mStr}`;
+      }
+      $("roundDate").value = roundDate; $("teeTime").value = teeTime;
+      $("roundDateLabel").textContent = formatDateDisplay(roundDate);
+      $("teeTimeLabel").textContent = formatTimeDisplay(teeTime);
+      $("roundDate").addEventListener("change", (e) => { roundDate = e.target.value; $("roundDateLabel").textContent = formatDateDisplay(roundDate); setLS(K.date, roundDate); });
+      $("teeTime").addEventListener("change", (e) => { teeTime = e.target.value; $("teeTimeLabel").textContent = formatTimeDisplay(teeTime); setLS(K.tee, teeTime); });
+      document.querySelectorAll(".dt-box").forEach((box) => {
+        const inp = box.querySelector("input");
+        if (!inp) return;
+        const trigger = (e) => {
+          if (typeof inp.showPicker === "function") {
+            try { inp.showPicker(); } catch (err) {}
+          }
+        };
+        box.addEventListener("click", trigger);
+        inp.addEventListener("click", trigger);
+      });
+
+      function setupSeg(name, cur, onChg) {
+        const group = document.querySelector(`[data-seg="${name}"]`);
+        const btns = Array.from(group.querySelectorAll(".seg-btn"));
+        const box = document.querySelector(`[data-custom-box="${name}"]`);
+        const input = box ? box.querySelector("input") : null;
+        const customBtn = btns.find((b) => b.dataset.custom === "true");
+        const presetVals = btns.filter((b) => b.dataset.val !== undefined).map((b) => Number(b.dataset.val));
+
+        function syncUI(val, forceCustom) {
+          const isPreset = !forceCustom && presetVals.includes(val);
+          btns.forEach((b) => {
+            if (isPreset) b.classList.toggle("active", b.dataset.val !== undefined && Number(b.dataset.val) === val);
+            else b.classList.toggle("active", b === customBtn);
+          });
+          if (box && input) {
+            box.classList.toggle("hidden", isPreset);
+            if (!isPreset) input.value = String(val);
+          }
+        }
+        syncUI(cur, false);
+        btns.forEach((b) => {
+          b.onclick = () => {
+            if (b.dataset.custom === "true") {
+              syncUI(Number(input?.value || cur || 0), true);
+              if (input) input.focus();
+            } else {
+              const v = Number(b.dataset.val);
+              syncUI(v, false);
+              onChg(v);
+            }
+          };
+        });
+        if (input) {
+          input.oninput = () => onChg(Math.max(0, Number(input.value || 0)));
+        }
+      }
+      setupSeg("checkin", checkinMin, (v) => { checkinMin = v; setLS(K.checkin, String(v)); });
+      setupSeg("breakfast", breakfastMin, (v) => { breakfastMin = v; setLS(K.breakfast, String(v)); });
+      setupSeg("prep", prepMin, (v) => { prepMin = v; setLS(K.prep, String(v)); });
+
+      let lastShareText = "";
+      function renderResult(data, courseName) {
+        if (!data?.summary) return;
+        $("emptyResult").classList.add("hidden"); $("resultBody").classList.remove("hidden");
+        $("resultCourseTag").textContent = courseName || "";
+        $("metaDrive").textContent = `총 주행 약 ${data.summary.totalDriveMinutes}분 · ${data.summary.totalDistanceKm}km`;
+        $("metaSource").textContent = data.summary.source || "카카오내비";
+        $("timelineList").innerHTML = "";
+        (data.timeline || []).forEach((it) => {
+          const el = document.createElement("div"); el.className = `tl-item ${it.kind || ""}`;
+          const dot = document.createElement("div"); dot.className = "tl-dot";
+          const row = document.createElement("div"); row.className = "tl-row";
+          const tm = document.createElement("span"); tm.className = "tl-time"; tm.textContent = it.time;
+          const tt = document.createElement("span"); tt.className = "tl-title"; tt.textContent = it.title;
+          row.append(tm, tt);
+          const det = document.createElement("div"); det.className = "tl-detail"; det.textContent = it.detail || "";
+          el.append(dot, row, det); $("timelineList").appendChild(el);
+        });
+        lastShareText = data.shareText || "";
+        $("sharePreview").textContent = lastShareText;
+        $("btnKakaoLink").href = selectedCourse?.maps_url || data.kakaoMapUrl || "https://map.kakao.com";
+      }
+
+      $("btnCopyShare").addEventListener("click", async () => {
+        if (!lastShareText) return;
+        try { await navigator.clipboard.writeText(lastShareText); showToast("일정을 복사했어요"); }
+        catch { showToast("아래 텍스트를 길게 눌러 복사해 주세요"); }
+      });
+
+      $("btnCalc").addEventListener("click", async () => {
+        $("errorBox").style.display = "none";
+        if (!originAddr.trim() || !selectedCourse) {
+          $("errorBox").textContent = "출발지와 골프장을 모두 입력해 주세요.";
+          $("errorBox").style.display = "block";
+          return;
+        }
+        $("btnCalc").disabled = true; $("btnCalc").textContent = "계산 중...";
+        try {
+          const r = await fetch("/api/calculate", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              origin: originAddr, originLabel: originLabel || "출발지",
+              destination: selectedCourse.address || selectedCourse.name, destinationName: selectedCourse.name,
+              date: roundDate, teeTime, checkinMinutes: checkinMin, breakfastMinutes: breakfastMin, prepMinutes: prepMin, waypoints
+            })
+          });
+          const d = await r.json();
+          if (!d.ok) throw new Error(d.error || "계산 실패");
+          setLS(K.lastResult, JSON.stringify({ courseName: selectedCourse.name, data: d }));
+          renderResult(d, selectedCourse.name);
+        } catch (e) {
+          $("errorBox").textContent = e.message; $("errorBox").style.display = "block";
+        } finally {
+          $("btnCalc").disabled = false; $("btnCalc").textContent = "출발 시간 계산하기";
+        }
+      });
+
+      renderCourse(); renderOrigin(); renderWaypoints();
+      try { const l = getLS(K.lastResult, ""); if (l) { const p = JSON.parse(l); renderResult(p.data, p.courseName); } } catch {}
+    })();
+  </script>
+</body>
+</html>
