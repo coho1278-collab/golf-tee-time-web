@@ -41,58 +41,75 @@ export default async function handler(req, res) {
       }
 
       if (!lat || !lng) {
-        return res.status(200).json({ ok: true, places: [] });
+        return res.status(200).json({ ok: true, groups: { meat: [], soup: [], raw: [] } });
       }
 
       const radius = 15000; // 반경 약 20분 거리 (15km)
-      const kwUrl = `https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent("맛집")}&category_group_code=FD6&x=${lng}&y=${lat}&radius=${radius}&sort=accuracy&size=10`;
-      const kr = await fetch(kwUrl, { headers });
-      const kd = await kr.json();
-      let docs = (kr.ok && kd.documents) ? kd.documents : [];
-
-      if (docs.length < 3) {
-        const catUrl = `https://dapi.kakao.com/v2/local/search/category.json?category_group_code=FD6&x=${lng}&y=${lat}&radius=${radius}&sort=accuracy&size=10`;
-        const cr = await fetch(catUrl, { headers });
-        const cd = await cr.json();
-        if (cr.ok && cd.documents) {
-          const seenIds = new Set(docs.map((x) => x.id));
-          for (const item of cd.documents) {
-            if (!seenIds.has(item.id)) docs.push(item);
-          }
-        }
-      }
-
       const cleanCourse = courseName.replace(/(CC|GC|골프클럽|컨트리클럽|퍼블릭|리조트)/gi, "").trim();
-      const filtered = [];
-      for (const d of docs) {
-        const pname = d.place_name || "";
-        if (
-          pname.includes("클럽하우스") ||
-          pname.includes("그늘집") ||
-          pname.includes("스타트하우스") ||
-          (cleanCourse && pname.includes(cleanCourse))
-        ) {
-          continue;
+
+      async function searchTheme(keywords, strictFilter) {
+        let allDocs = [];
+        for (const kw of keywords) {
+          const url = `https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent(kw)}&category_group_code=FD6&x=${lng}&y=${lat}&radius=${radius}&sort=accuracy&size=8`;
+          const r = await fetch(url, { headers });
+          const d = await r.json();
+          if (r.ok && d.documents) {
+            allDocs = allDocs.concat(d.documents);
+          }
+          if (allDocs.length >= 10) break;
         }
-        const distM = Number(d.distance || 0);
-        const distKm = Math.round((distM / 1000) * 10) / 10;
-        const estMin = Math.max(2, Math.round((distKm / 45) * 60) + 2);
-        const catParts = (d.category_name || "").split(">").map((s) => s.trim()).filter(Boolean);
-        const shortCat = catParts.length > 1 ? catParts[catParts.length - 1] : (catParts[0] || "음식점");
-        filtered.push({
-          name: pname,
-          category: shortCat,
-          address: d.road_address_name || d.address_name,
-          distance_km: distKm,
-          est_minutes: estMin,
-          lat: Number(d.y),
-          lng: Number(d.x),
-          maps_url: d.place_url
-        });
-        if (filtered.length >= 3) break;
+
+        const seen = new Set();
+        const picked = [];
+        for (const doc of allDocs) {
+          if (seen.has(doc.id)) continue;
+          seen.add(doc.id);
+          const pname = doc.place_name || "";
+          const cname = doc.category_name || "";
+          if (
+            pname.includes("클럽하우스") ||
+            pname.includes("그늘집") ||
+            pname.includes("스타트하우스") ||
+            (cleanCourse && pname.includes(cleanCourse))
+          ) {
+            continue;
+          }
+          if (strictFilter && !strictFilter(pname, cname)) {
+            continue;
+          }
+          const distM = Number(doc.distance || 0);
+          const distKm = Math.round((distM / 1000) * 10) / 10;
+          const estMin = Math.max(2, Math.round((distKm / 45) * 60) + 2);
+          const catParts = cname.split(">").map((s) => s.trim()).filter(Boolean);
+          const shortCat = catParts.length > 1 ? catParts[catParts.length - 1] : (catParts[0] || "음식점");
+          picked.push({
+            name: pname,
+            category: shortCat,
+            address: doc.road_address_name || doc.address_name,
+            distance_km: distKm,
+            est_minutes: estMin,
+            lat: Number(doc.y),
+            lng: Number(doc.x),
+            maps_url: doc.place_url
+          });
+          if (picked.length >= 3) break;
+        }
+        return picked;
       }
 
-      return res.status(200).json({ ok: true, places: filtered });
+      const [meat, soup, raw] = await Promise.all([
+        searchTheme(["고기집", "갈비", "삼겹살", "한우"], null),
+        searchTheme(["국밥", "해장국", "설렁탕", "순대국"], null),
+        searchTheme(
+          ["횟집", "생선회", "참치회"],
+          (pname, cname) => {
+            const text = `${pname} ${cname}`;
+            return /회|수산|해산물|일식|횟집|어시장|포구|참치/.test(text) && !/초밥|돈까스|라멘|우동/.test(cname);
+          }
+        )
+      ]);
+
+      return res.status(200).json({ ok: true, groups: { meat, soup, raw } });
     } catch (e) {
       return res.status(500).json({ ok: false, error: e.message || "주변 맛집 조회 중 오류" });
     }

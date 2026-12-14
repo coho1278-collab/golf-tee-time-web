@@ -390,6 +390,31 @@
       color: #fff;
     }
 
+
+    .nearby-food-tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .nearby-food-tab {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-sub);
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .nearby-food-tab.active {
+      background: var(--green-deep);
+      color: #fff;
+      border-color: var(--green-deep);
+    }
+
   </style>
 </head>
 <body>
@@ -433,8 +458,13 @@
 
           <div class="nearby-food-box hidden" id="nearbyFoodBox">
             <div class="nearby-food-head">
-              <span class="nearby-food-title">🍽️ 근처 인기 맛집 (차량 ~20분 내 3곳)</span>
+              <span class="nearby-food-title">🍽️ 근처 맛집 (차량 ~20분 내)</span>
               <div class="nearby-food-links" id="nearbyFoodLinks"></div>
+            </div>
+            <div class="nearby-food-tabs" id="nearbyFoodTabs">
+              <button type="button" class="nearby-food-tab active" data-food-tab="meat">🥩 고기파</button>
+              <button type="button" class="nearby-food-tab" data-food-tab="soup">🍲 국밥파</button>
+              <button type="button" class="nearby-food-tab" data-food-tab="raw">🐟 회파</button>
             </div>
             <div class="nearby-food-list" id="nearbyFoodList"></div>
           </div>
@@ -630,7 +660,9 @@
         course: "gw_course_v1", originAddr: "gw_origin_addr_v1", originLabel: "gw_origin_label_v1",
         date: "gw_date_v1", tee: "gw_tee_v1", checkin: "gw_checkin_v1", breakfast: "gw_breakfast_v1",
         prep: "gw_prep_v1", waypoints: "gw_waypoints_v1", lastResult: "gw_last_result_v1",
-        extMeal: "gw_ext_meal_v1", restName: "gw_rest_name_v1", restAddr: "gw_rest_addr_v1"
+        extMeal: "gw_ext_meal_v1", restName: "gw_rest_name_v1", restAddr: "gw_rest_addr_v1",
+        afterMeal: "golf_after_meal_v1", afterRestName: "golf_after_rest_name_v1",
+        afterRestAddr: "golf_after_rest_addr_v1", afterRestEst: "golf_after_rest_est_v1"
       };
       const getLS = (k, f) => { try { const v = localStorage.getItem(k); return v !== null ? v : f; } catch { return f; } };
       const setLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -677,14 +709,14 @@
           if (btn && btn.dataset && btn.dataset.meal === "external") {
             externalMeal = true;
             setLS(K.extMeal, "1");
-            syncExternalMealBox(true);
+            syncExternalMealUI();
           } else if (v === 0 || v === 50) {
             externalMeal = false;
             setLS(K.extMeal, "0");
-            syncExternalMealBox(false);
+            syncExternalMealUI();
           }
         });
-        syncExternalMealBox(true);
+        syncExternalMealUI();
         restName = p.name || "";
         restAddr = p.address || "";
         setLS(K.restName, restName);
@@ -727,6 +759,69 @@
       }
 
       let nearbyFoodSeq = 0;
+      let nearbyFoodGroups = { meat: [], soup: [], raw: [] };
+      let activeFoodTab = "meat";
+
+      function renderNearbyFoodTab() {
+        const list = document.getElementById("nearbyFoodList");
+        if (!list) return;
+        document.querySelectorAll("#nearbyFoodTabs .nearby-food-tab").forEach((t) => {
+          const k = t.dataset.foodTab;
+          t.classList.toggle("active", k === activeFoodTab);
+          const cnt = (nearbyFoodGroups[k] || []).length;
+          const labelMap = { meat: "🥩 고기파", soup: "🍲 국밥파", raw: "🐟 회파" };
+          t.textContent = `${labelMap[k]} ${cnt}`;
+        });
+
+        const places = (nearbyFoodGroups[activeFoodTab] || []).slice(0, 3);
+        if (places.length === 0) {
+          const emptyMsg = activeFoodTab === "raw"
+            ? "주변 20분 내 횟집 없음"
+            : "주변 20분 내 해당 식당을 찾지 못했습니다.";
+          list.innerHTML = `<div class="nearby-food-empty">${emptyMsg}</div>`;
+          return;
+        }
+
+        list.innerHTML = "";
+        places.forEach((p, idx) => {
+          const item = document.createElement("div");
+          item.className = "nearby-food-item";
+          item.style.cursor = "default";
+          const estTime = p.est_minutes ? `차량 약 ${p.est_minutes}분` : (p.distance_km ? `약 ${p.distance_km}km` : "근처");
+          item.innerHTML = `
+            <div class="nearby-food-info">
+              <div class="nearby-food-name-row">
+                <span class="nearby-food-name">${idx + 1}. ${p.name}</span>
+                <span class="nearby-food-cat">${p.category || "음식점"}</span>
+              </div>
+              <div class="nearby-food-addr">${p.address || ""}</div>
+            </div>
+            <div class="nearby-food-meta">
+              <div class="nearby-food-time">${estTime}</div>
+              <div class="nearby-food-dist">${p.distance_km ? p.distance_km + "km" : ""}</div>
+              <div class="nearby-food-acts">
+                <button type="button" class="nearby-food-apply-btn before">치기 전</button>
+                <button type="button" class="nearby-food-apply-btn after">치고 후</button>
+              </div>
+            </div>
+          `;
+          item.querySelector(".before").addEventListener("click", () => {
+            applyBeforeMealPlace(p);
+          });
+          item.querySelector(".after").addEventListener("click", () => {
+            applyAfterMealPlace(p);
+          });
+          list.appendChild(item);
+        });
+      }
+
+      document.querySelectorAll("#nearbyFoodTabs .nearby-food-tab").forEach((t) => {
+        t.addEventListener("click", () => {
+          activeFoodTab = t.dataset.foodTab;
+          renderNearbyFoodTab();
+        });
+      });
+
       async function loadNearbyFood(course) {
         const box = document.getElementById("nearbyFoodBox");
         const list = document.getElementById("nearbyFoodList");
@@ -735,12 +830,12 @@
           box.classList.add("hidden");
           list.innerHTML = "";
           links.innerHTML = "";
+          nearbyFoodGroups = { meat: [], soup: [], raw: [] };
           return;
         }
 
         const seq = ++nearbyFoodSeq;
         box.classList.remove("hidden");
-        const cleanName = (course.name || "").replace(/(CC|GC|골프클럽|컨트리클럽|퍼블릭|리조트)/gi, "").trim() || course.name;
         const naverSearchUrl = `https://m.map.naver.com/search2/search.naver?query=${encodeURIComponent(course.name + " 맛집")}`;
         const kakaoSearchUrl = `https://map.kakao.com/link/search/${encodeURIComponent(course.name + " 맛집")}`;
 
@@ -749,7 +844,7 @@
           <a class="nearby-food-link-btn kakao" href="${kakaoSearchUrl}" target="_blank" rel="noopener">K 지도 ↗</a>
         `;
 
-        list.innerHTML = `<div class="nearby-food-empty">차량 20분 내 추천 맛집을 찾고 있습니다...</div>`;
+        list.innerHTML = `<div class="nearby-food-empty">고기파 · 국밥파 · 회파 맛집을 찾고 있습니다...</div>`;
 
         try {
           const params = new URLSearchParams({
@@ -760,53 +855,19 @@
           const res = await fetch(`api/search?${params.toString()}`);
           if (seq !== nearbyFoodSeq) return;
           const data = await res.json();
-          const places = (data && data.ok && Array.isArray(data.places)) ? data.places : [];
-
-          if (places.length === 0) {
-            list.innerHTML = `
-              <div class="nearby-food-empty">
-                자동 검색된 식당이 없습니다. 상단 <strong>N 플레이스 순위 ↗</strong>에서 실시간 리뷰 순위를 확인해 보세요!
-              </div>`;
-            return;
+          if (data && data.ok && data.groups) {
+            nearbyFoodGroups = {
+              meat: data.groups.meat || [],
+              soup: data.groups.soup || [],
+              raw: data.groups.raw || []
+            };
+          } else {
+            nearbyFoodGroups = { meat: [], soup: [], raw: [] };
           }
-
-          list.innerHTML = "";
-          places.slice(0, 3).forEach((p, idx) => {
-            const item = document.createElement("div");
-            item.className = "nearby-food-item";
-            item.style.cursor = "default";
-            const estTime = p.est_minutes ? `차량 약 ${p.est_minutes}분` : (p.distance_km ? `약 ${p.distance_km}km` : "근처");
-            item.innerHTML = `
-              <div class="nearby-food-info">
-                <div class="nearby-food-name-row">
-                  <span class="nearby-food-name">${idx + 1}. ${p.name}</span>
-                  <span class="nearby-food-cat">${p.category || "음식점"}</span>
-                </div>
-                <div class="nearby-food-addr">${p.address || ""}</div>
-              </div>
-              <div class="nearby-food-meta">
-                <div class="nearby-food-time">${estTime}</div>
-                <div class="nearby-food-dist">${p.distance_km ? p.distance_km + "km" : ""}</div>
-                <div class="nearby-food-acts">
-                  <button type="button" class="nearby-food-apply-btn before">치기 전</button>
-                  <button type="button" class="nearby-food-apply-btn after">치고 후</button>
-                </div>
-              </div>
-            `;
-            item.querySelector(".before").addEventListener("click", () => {
-              applyBeforeMealPlace(p);
-            });
-            item.querySelector(".after").addEventListener("click", () => {
-              applyAfterMealPlace(p);
-            });
-            list.appendChild(item);
-          });
+          renderNearbyFoodTab();
         } catch (e) {
           if (seq !== nearbyFoodSeq) return;
-          list.innerHTML = `
-            <div class="nearby-food-empty">
-              맛집 추천 목록을 불러오지 못했습니다. 상단 링크를 이용해 주세요.
-            </div>`;
+          list.innerHTML = `<div class="nearby-food-empty">맛집 추천 목록을 불러오지 못했습니다. 상단 링크를 이용해 주세요.</div>`;
         }
       }
 
