@@ -1232,6 +1232,36 @@
         });
         lastShareText = data.shareText || "";
         $("sharePreview").textContent = lastShareText;
+
+        // 라운딩 후 식사 타임라인 (프런트 추정: 18홀 약 4시간 40분)
+        if (afterMealType && afterMealType !== "none") {
+          const [hh, mm] = String(teeTime || "07:30").split(":").map((x) => Number(x));
+          const base = (hh || 0) * 60 + (mm || 0);
+          const fmt = (t) => `${String(Math.floor((t % 1440) / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+          const endMin = base + 280;
+          const pushTl = (t, title, detail) => {
+            const el = document.createElement("div"); el.className = "tl-item";
+            const dot = document.createElement("div"); dot.className = "tl-dot";
+            const row = document.createElement("div"); row.className = "tl-row";
+            const tm = document.createElement("span"); tm.className = "tl-time"; tm.textContent = fmt(t);
+            const tt = document.createElement("span"); tt.className = "tl-title"; tt.textContent = title;
+            row.append(tm, tt);
+            const det = document.createElement("div"); det.className = "tl-detail"; det.textContent = detail || "";
+            el.append(dot, row, det); $("timelineList").appendChild(el);
+          };
+          pushTl(endMin, "라운딩 종료 (예상)", "티오프 + 약 4시간 40분");
+          let shareTail = `\n라운딩 종료(예상): ${fmt(endMin)}`;
+          if (afterMealType === "club") {
+            pushTl(endMin + 50, "클럽하우스 식사", "약 50분");
+            shareTail += `\n클럽하우스 식사: ${fmt(endMin)}~${fmt(endMin + 50)}`;
+          } else {
+            const arrive = endMin + (afterRestEstMin || 15);
+            pushTl(arrive, `식당 도착 (예상): ${afterRestName || "외부 식당"}`, afterRestAddr || "");
+            shareTail += `\n라운딩 후 식사: ${afterRestName || "외부 식당"}${afterRestAddr ? " (" + afterRestAddr + ")" : ""} · 도착 예상 ${fmt(arrive)}`;
+          }
+          lastShareText += shareTail;
+          $("sharePreview").textContent = lastShareText;
+        }
         $("btnKakaoLink").href = selectedCourse?.maps_url || data.kakaoMapUrl || "https://map.kakao.com";
       }
 
