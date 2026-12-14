@@ -358,6 +358,38 @@
       text-align: center;
     }
 
+
+    .nearby-food-acts {
+      display: flex;
+      gap: 4px;
+      margin-top: 4px;
+      justify-content: flex-end;
+    }
+    .nearby-food-apply-btn {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--green-mid);
+      background: var(--green-soft);
+      color: var(--green-deep);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .nearby-food-apply-btn:hover {
+      background: var(--green-mid);
+      color: #fff;
+    }
+    .nearby-food-apply-btn.after {
+      border-color: #d97706;
+      background: #fef3c7;
+      color: #92400e;
+    }
+    .nearby-food-apply-btn.after:hover {
+      background: #d97706;
+      color: #fff;
+    }
+
   </style>
 </head>
 <body>
@@ -405,7 +437,6 @@
               <div class="nearby-food-links" id="nearbyFoodLinks"></div>
             </div>
             <div class="nearby-food-list" id="nearbyFoodList"></div>
-          </div>
           </div>
           <div id="coursePickerBody">
             <div class="search-row">
@@ -479,7 +510,7 @@
             </div>
           </div>
           <div class="field">
-            <label class="label">식사</label>
+            <label class="label">라운딩 전 식사</label>
             <div class="seg-group" data-seg="breakfast">
               <button type="button" class="seg-btn active" data-val="0" data-meal="none">없음</button>
               <button type="button" class="seg-btn" data-val="50" data-meal="club">클하(50분)</button>
@@ -490,7 +521,7 @@
               <span style="font-size:13px; color:var(--text-sub);">분 (식사 시간)</span>
             </div>
             <div id="externalMealBox" class="hidden" style="margin-top:10px; padding:12px; border-radius:12px; background:var(--surface-muted); border:1px solid var(--border);">
-              <div style="font-size:12.5px; font-weight:700; color:var(--text-sub); margin-bottom:8px;">🍽️ 외부 식당 정보 (입력 시 식당→골프장 이동시간 포함)</div>
+              <div style="font-size:12.5px; font-weight:700; color:var(--text-sub); margin-bottom:8px;">🍽️ 라운딩 전 외부 식당 (식당→골프장 이동시간 포함)</div>
               <div class="search-row" style="margin-bottom:8px;">
                 <input type="text" id="restQuery" placeholder="식당 검색 (예: 태광CC 해장국)" style="background:var(--surface);" />
                 <button type="button" class="btn-search" id="btnSearchRest">검색</button>
@@ -507,6 +538,34 @@
                 </div>
               </div>
             </div>
+          </div>
+
+          <div class="field">
+            <label class="label">라운딩 후 식사</label>
+            <div class="seg-group" id="afterMealSeg">
+              <button type="button" class="seg-btn active" data-after-meal="none">없음</button>
+              <button type="button" class="seg-btn" data-after-meal="club">클하</button>
+              <button type="button" class="seg-btn" data-after-meal="external">외부식사</button>
+            </div>
+            <div id="afterMealBox" class="hidden" style="margin-top:10px; padding:12px; border-radius:12px; background:var(--surface-muted); border:1px solid var(--border);">
+              <div style="font-size:12.5px; font-weight:700; color:var(--text-sub); margin-bottom:8px;">🍲 라운딩 후 외부 식당 (종료 후 이동·도착 예정 표시)</div>
+              <div class="search-row" style="margin-bottom:8px;">
+                <input type="text" id="afterRestQuery" placeholder="식당 검색 (예: 태광CC 고기집)" style="background:var(--surface);" />
+                <button type="button" class="btn-search" id="btnSearchAfterRest">검색</button>
+              </div>
+              <div class="search-results hidden" id="afterRestSearchResults" style="margin-bottom:8px;"></div>
+              <div class="row-2">
+                <div class="field" style="margin-bottom:0;">
+                  <label class="label">식당 이름</label>
+                  <input type="text" id="afterRestNameInput" placeholder="예: 한우 본갈비" style="background:var(--surface);" />
+                </div>
+                <div class="field" style="margin-bottom:0;">
+                  <label class="label">식당 주소</label>
+                  <input type="text" id="afterRestAddrInput" placeholder="도로명 주소 또는 장소명" style="background:var(--surface);" />
+                </div>
+              </div>
+            </div>
+          </div>
           </div>
           <div class="field">
             <label class="label">집 기상 후 출발 준비</label>
@@ -605,7 +664,69 @@
       const $ = (id) => document.getElementById(id);
       const showToast = (msg) => { $("toast").textContent = msg; $("toast").classList.add("show"); setTimeout(() => $("toast").classList.remove("show"), 1800); };
 
-            let nearbyFoodSeq = 0;
+            function applyBeforeMealPlace(p) {
+        externalMeal = true;
+        setLS(K.extMeal, "1");
+        if (!breakfastMin || breakfastMin === 0 || breakfastMin === 50) {
+          breakfastMin = 40;
+          setLS(K.breakfast, "40");
+        }
+        setupSeg("breakfast", breakfastMin, (v, btn) => {
+          breakfastMin = v;
+          setLS(K.breakfast, String(v));
+          if (btn && btn.dataset && btn.dataset.meal === "external") {
+            externalMeal = true;
+            setLS(K.extMeal, "1");
+            syncExternalMealBox(true);
+          } else if (v === 0 || v === 50) {
+            externalMeal = false;
+            setLS(K.extMeal, "0");
+            syncExternalMealBox(false);
+          }
+        });
+        syncExternalMealBox(true);
+        restName = p.name || "";
+        restAddr = p.address || "";
+        setLS(K.restName, restName);
+        setLS(K.restAddr, restAddr);
+        const rni = document.getElementById("restNameInput");
+        const rai = document.getElementById("restAddrInput");
+        if (rni) rni.value = restName;
+        if (rai) rai.value = restAddr;
+        showToast(`'${restName}'을(를) 라운딩 전 식사로 적용했어요.`);
+      }
+
+      function applyAfterMealPlace(p) {
+        setAfterMealType("external");
+        afterRestName = p.name || "";
+        afterRestAddr = p.address || "";
+        afterRestEstMin = Number(p.est_minutes || 0);
+        setLS(K.afterRestName, afterRestName);
+        setLS(K.afterRestAddr, afterRestAddr);
+        setLS(K.afterRestEst, String(afterRestEstMin));
+        const arni = document.getElementById("afterRestNameInput");
+        const arai = document.getElementById("afterRestAddrInput");
+        if (arni) arni.value = afterRestName;
+        if (arai) arai.value = afterRestAddr;
+        showToast(`'${afterRestName}'을(를) 라운딩 후 식사로 적용했어요.`);
+      }
+
+      let afterMealType = getLS("golf_after_meal_v1", "none");
+      let afterRestName = getLS("golf_after_rest_name_v1", "");
+      let afterRestAddr = getLS("golf_after_rest_addr_v1", "");
+      let afterRestEstMin = Number(getLS("golf_after_rest_est_v1", "0"));
+
+      function setAfterMealType(val) {
+        afterMealType = val || "none";
+        setLS("golf_after_meal_v1", afterMealType);
+        document.querySelectorAll("#afterMealSeg .seg-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.afterMeal === afterMealType);
+        });
+        const box = document.getElementById("afterMealBox");
+        if (box) box.classList.toggle("hidden", afterMealType !== "external");
+      }
+
+      let nearbyFoodSeq = 0;
       async function loadNearbyFood(course) {
         const box = document.getElementById("nearbyFoodBox");
         const list = document.getElementById("nearbyFoodList");
@@ -651,9 +772,9 @@
 
           list.innerHTML = "";
           places.slice(0, 3).forEach((p, idx) => {
-            const item = document.createElement("button");
-            item.type = "button";
+            const item = document.createElement("div");
             item.className = "nearby-food-item";
+            item.style.cursor = "default";
             const estTime = p.est_minutes ? `차량 약 ${p.est_minutes}분` : (p.distance_km ? `약 ${p.distance_km}km` : "근처");
             item.innerHTML = `
               <div class="nearby-food-info">
@@ -666,22 +787,17 @@
               <div class="nearby-food-meta">
                 <div class="nearby-food-time">${estTime}</div>
                 <div class="nearby-food-dist">${p.distance_km ? p.distance_km + "km" : ""}</div>
-                <div class="nearby-food-act">외부식사로 적용 ▾</div>
+                <div class="nearby-food-acts">
+                  <button type="button" class="nearby-food-apply-btn before">치기 전</button>
+                  <button type="button" class="nearby-food-apply-btn after">치고 후</button>
+                </div>
               </div>
             `;
-            item.addEventListener("click", () => {
-              // Apply as meal waypoint
-              mealType = "external";
-              updateMealUI();
-              const mealAddrInput = document.getElementById("mealAddrInput");
-              if (mealAddrInput) {
-                mealAddrInput.value = `${p.name} (${p.address || ""})`;
-              }
-              showToast(`'${p.name}'이(가) 외부 식사 경유지로 설정되었습니다.`);
-              const calcSec = document.getElementById("btnCalc");
-              if (calcSec) {
-                calcSec.scrollIntoView({ behavior: "smooth", block: "center" });
-              }
+            item.querySelector(".before").addEventListener("click", () => {
+              applyBeforeMealPlace(p);
+            });
+            item.querySelector(".after").addEventListener("click", () => {
+              applyAfterMealPlace(p);
             });
             list.appendChild(item);
           });
