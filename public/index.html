@@ -1310,6 +1310,8 @@
 
       $("btnResetAll").addEventListener("click", () => {
         clearAllLS();
+        waypoints = [];
+        if ($("wpList")) $("wpList").innerHTML = "";
         document.querySelectorAll("input").forEach((el) => {
           if (el.type !== "date" && el.type !== "time") el.value = "";
         });
