@@ -1218,6 +1218,66 @@
       $("btnSearchRest").addEventListener("click", doSearchRest);
       $("restQuery").addEventListener("keydown", (e) => { if (e.key === "Enter") doSearchRest(); });
 
+      const afterRestNameInput = $("afterRestNameInput");
+      const afterRestAddrInput = $("afterRestAddrInput");
+      const afterRestQuery = $("afterRestQuery");
+      const btnSearchAfterRest = $("btnSearchAfterRest");
+      const afterRestSearchResults = $("afterRestSearchResults");
+
+      document.querySelectorAll("#afterMealSeg .seg-btn").forEach((b) => {
+        b.addEventListener("click", () => setAfterMealType(b.dataset.afterMeal));
+      });
+      setAfterMealType(afterMealType);
+      if (afterRestNameInput) {
+        afterRestNameInput.value = afterRestName;
+        afterRestNameInput.addEventListener("input", () => {
+          afterRestName = afterRestNameInput.value;
+          setLS(K.afterRestName, afterRestName);
+        });
+      }
+      if (afterRestAddrInput) {
+        afterRestAddrInput.value = afterRestAddr;
+        afterRestAddrInput.addEventListener("input", () => {
+          afterRestAddr = afterRestAddrInput.value;
+          setLS(K.afterRestAddr, afterRestAddr);
+        });
+      }
+      async function doSearchAfterRest() {
+        const q = (afterRestQuery.value || "").trim(); if (!q) return;
+        btnSearchAfterRest.disabled = true; btnSearchAfterRest.textContent = "검색중";
+        afterRestSearchResults.innerHTML = ""; afterRestSearchResults.classList.remove("hidden");
+        try {
+          const r = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+          const d = await r.json();
+          if (!d.ok || !d.places?.length) {
+            afterRestSearchResults.textContent = "검색 결과가 없어요.";
+          } else {
+            d.places.forEach((p) => {
+              const item = document.createElement("button"); item.type = "button"; item.className = "place-item";
+              item.style.background = "var(--surface)";
+              const n = document.createElement("div"); n.className = "place-item-name"; n.textContent = p.name;
+              const a = document.createElement("div"); a.className = "place-item-addr"; a.textContent = p.address || "";
+              item.appendChild(n); item.appendChild(a);
+              item.addEventListener("click", () => {
+                afterRestName = p.name || "";
+                afterRestAddr = p.address || p.name || "";
+                afterRestEstMin = 0;
+                afterRestNameInput.value = afterRestName;
+                afterRestAddrInput.value = afterRestAddr;
+                setLS(K.afterRestName, afterRestName);
+                setLS(K.afterRestAddr, afterRestAddr);
+                setLS(K.afterRestEst, "0");
+                afterRestSearchResults.classList.add("hidden");
+              });
+              afterRestSearchResults.appendChild(item);
+            });
+          }
+        } catch { afterRestSearchResults.textContent = "검색 중 오류가 났어요."; }
+        finally { btnSearchAfterRest.disabled = false; btnSearchAfterRest.textContent = "검색"; }
+      }
+      if (btnSearchAfterRest) btnSearchAfterRest.addEventListener("click", doSearchAfterRest);
+      if (afterRestQuery) afterRestQuery.addEventListener("keydown", (e) => { if (e.key === "Enter") doSearchAfterRest(); });
+
       let lastShareText = "";
       function renderResult(data, courseName) {
         if (!data?.summary) return;
