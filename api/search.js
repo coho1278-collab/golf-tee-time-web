@@ -49,34 +49,41 @@ export default async function handler(req, res) {
 
       async function fetchOpenHours(pid) {
         if (!pid) return "";
-        try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 2000);
-          const r = await fetch(`https://place-api.map.kakao.com/places/panel3/${pid}`, {
-            headers: {
-              "User-Agent": "Mozilla/5.0",
-              Referer: `https://place.map.kakao.com/${pid}`
-            },
-            signal: controller.signal
-          });
-          clearTimeout(timer);
-          if (!r.ok) return "";
-          const d = await r.json();
-          const oh = d.open_hours || {};
-          const periods = (oh.all && oh.all.periods) || [];
-          if (periods.length > 0 && periods[0].days && periods[0].days.length > 0) {
-            const desc = periods[0].days[0].on_days?.start_end_time_desc;
-            if (desc) return desc;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 3500);
+            const r = await fetch(`https://place-api.map.kakao.com/places/panel3/${pid}`, {
+              headers: {
+                "User-Agent": "Mozilla/5.0",
+                Referer: `https://place.map.kakao.com/${pid}`
+              },
+              signal: controller.signal
+            });
+            clearTimeout(timer);
+            if (!r.ok) {
+              if (r.status === 404) return "";
+              continue;
+            }
+            const d = await r.json();
+            const oh = d.open_hours;
+            if (!oh) return "";
+            const periods = (oh.all && oh.all.periods) || [];
+            if (periods.length > 0 && periods[0].days && periods[0].days.length > 0) {
+              const desc = periods[0].days[0].on_days?.start_end_time_desc;
+              if (desc) return desc;
+            }
+            const week = (oh.week_from_today && oh.week_from_today.week_periods) || [];
+            if (week.length > 0 && week[0].days && week[0].days.length > 0) {
+              const desc = week[0].days[0].on_days?.start_end_time_desc;
+              if (desc) return desc;
+            }
+            return (oh.headline && (oh.headline.display_text_info || oh.headline.display_text)) || "";
+          } catch {
+            // retry once on abort or network error
           }
-          const week = (oh.week_from_today && oh.week_from_today.week_periods) || [];
-          if (week.length > 0 && week[0].days && week[0].days.length > 0) {
-            const desc = week[0].days[0].on_days?.start_end_time_desc;
-            if (desc) return desc;
-          }
-          return (oh.headline && (oh.headline.display_text_info || oh.headline.display_text)) || "";
-        } catch {
-          return "";
         }
+        return "";
       }
 
       async function searchTheme(keywords, strictFilter) {
