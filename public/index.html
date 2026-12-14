@@ -284,9 +284,8 @@
     }
     .nearby-food-item {
       display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
+      flex-direction: column;
+      gap: 6px;
       padding: 8px 10px;
       background: #fff;
       border: 1px solid var(--border);
@@ -295,6 +294,45 @@
       font-family: inherit;
       cursor: pointer;
       transition: all 0.15s ease;
+    }
+    .nearby-food-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+    .nearby-food-hours {
+      font-size: 11px;
+      font-weight: 600;
+      color: #0369a1;
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      padding: 2px 6px;
+      border-radius: 5px;
+      display: inline-block;
+      margin-top: 3px;
+      max-width: 160px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nearby-food-hours.none {
+      color: var(--text-sub);
+      background: #f8fafc;
+      border-color: var(--border);
+      font-weight: 500;
+    }
+    .nearby-food-picker {
+      display: flex;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      justify-content: flex-end;
+      align-items: center;
+    }
+    .nearby-food-picker.hidden {
+      display: none;
     }
     .nearby-food-item:hover {
       border-color: var(--green-mid);
@@ -792,30 +830,50 @@
         places.forEach((p, idx) => {
           const item = document.createElement("div");
           item.className = "nearby-food-item";
-          item.style.cursor = "default";
           const estTime = p.est_minutes ? `차량 약 ${p.est_minutes}분` : (p.distance_km ? `약 ${p.distance_km}km` : "근처");
+          const distText = p.distance_km ? ` · ${p.distance_km}km` : "";
+          const hoursHtml = p.open_hours
+            ? `<div class="nearby-food-hours" title="영업시간: ${p.open_hours}">🕒 ${p.open_hours}</div>`
+            : `<div class="nearby-food-hours none">영업시간 미등록</div>`;
+          const mapLinkHtml = p.maps_url
+            ? `<a class="nearby-food-apply-btn" style="text-decoration:none;border-color:var(--border);background:#fff;color:var(--text-sub);" href="${p.maps_url}" target="_blank" rel="noopener">지도 ↗</a>`
+            : "";
           item.innerHTML = `
-            <div class="nearby-food-info">
-              <div class="nearby-food-name-row">
-                <span class="nearby-food-name">${idx + 1}. ${p.name}</span>
-                <span class="nearby-food-cat">${p.category || "음식점"}</span>
+            <div class="nearby-food-main">
+              <div class="nearby-food-info">
+                <div class="nearby-food-name-row">
+                  <span class="nearby-food-name">${idx + 1}. ${p.name}</span>
+                  <span class="nearby-food-cat">${p.category || "음식점"}</span>
+                </div>
+                <div class="nearby-food-addr">${p.address || ""}</div>
               </div>
-              <div class="nearby-food-addr">${p.address || ""}</div>
+              <div class="nearby-food-meta">
+                <div class="nearby-food-time">${estTime}${distText}</div>
+                ${hoursHtml}
+              </div>
             </div>
-            <div class="nearby-food-meta">
-              <div class="nearby-food-time">${estTime}</div>
-              <div class="nearby-food-dist">${p.distance_km ? p.distance_km + "km" : ""}</div>
-              <div class="nearby-food-acts">
-                <button type="button" class="nearby-food-apply-btn before">치기 전</button>
-                <button type="button" class="nearby-food-apply-btn after">치고 후</button>
-              </div>
+            <div class="nearby-food-picker hidden">
+              <button type="button" class="nearby-food-apply-btn before">라운딩 전 식사</button>
+              <button type="button" class="nearby-food-apply-btn after">라운딩 후 식사</button>
+              ${mapLinkHtml}
             </div>
           `;
-          item.querySelector(".before").addEventListener("click", () => {
-            applyBeforeMealPlace(p);
+          const picker = item.querySelector(".nearby-food-picker");
+          item.addEventListener("click", (e) => {
+            if (e.target.closest("button") || e.target.closest("a")) return;
+            const wasHidden = picker.classList.contains("hidden");
+            list.querySelectorAll(".nearby-food-picker").forEach((el) => el.classList.add("hidden"));
+            if (wasHidden) picker.classList.remove("hidden");
           });
-          item.querySelector(".after").addEventListener("click", () => {
+          item.querySelector(".before").addEventListener("click", (e) => {
+            e.stopPropagation();
+            applyBeforeMealPlace(p);
+            picker.classList.add("hidden");
+          });
+          item.querySelector(".after").addEventListener("click", (e) => {
+            e.stopPropagation();
             applyAfterMealPlace(p);
+            picker.classList.add("hidden");
           });
           list.appendChild(item);
         });

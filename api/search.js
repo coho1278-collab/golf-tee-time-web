@@ -47,6 +47,38 @@ export default async function handler(req, res) {
       const radius = 15000; // 반경 약 20분 거리 (15km)
       const cleanCourse = courseName.replace(/(CC|GC|골프클럽|컨트리클럽|퍼블릭|리조트)/gi, "").trim();
 
+      async function fetchOpenHours(pid) {
+        if (!pid) return "";
+        try {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(), 2000);
+          const r = await fetch(`https://place-api.map.kakao.com/places/panel3/${pid}`, {
+            headers: {
+              "User-Agent": "Mozilla/5.0",
+              Referer: `https://place.map.kakao.com/${pid}`
+            },
+            signal: controller.signal
+          });
+          clearTimeout(timer);
+          if (!r.ok) return "";
+          const d = await r.json();
+          const oh = d.open_hours || {};
+          const periods = (oh.all && oh.all.periods) || [];
+          if (periods.length > 0 && periods[0].days && periods[0].days.length > 0) {
+            const desc = periods[0].days[0].on_days?.start_end_time_desc;
+            if (desc) return desc;
+          }
+          const week = (oh.week_from_today && oh.week_from_today.week_periods) || [];
+          if (week.length > 0 && week[0].days && week[0].days.length > 0) {
+            const desc = week[0].days[0].on_days?.start_end_time_desc;
+            if (desc) return desc;
+          }
+          return (oh.headline && (oh.headline.display_text_info || oh.headline.display_text)) || "";
+        } catch {
+          return "";
+        }
+      }
+
       async function searchTheme(keywords, strictFilter) {
         let allDocs = [];
         for (const kw of keywords) {
@@ -83,6 +115,7 @@ export default async function handler(req, res) {
           const catParts = cname.split(">").map((s) => s.trim()).filter(Boolean);
           const shortCat = catParts.length > 1 ? catParts[catParts.length - 1] : (catParts[0] || "음식점");
           picked.push({
+            id: doc.id,
             name: pname,
             category: shortCat,
             address: doc.road_address_name || doc.address_name,
@@ -94,6 +127,13 @@ export default async function handler(req, res) {
           });
           if (picked.length >= 3) break;
         }
+
+        await Promise.all(
+          picked.map(async (p) => {
+            p.open_hours = await fetchOpenHours(p.id);
+          })
+        );
+
         return picked;
       }
 
