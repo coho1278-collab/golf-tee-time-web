@@ -225,6 +225,139 @@
       border-radius: 999px; padding: 3px 9px; font-size: 11px; font-weight: 600; cursor: pointer; font-family: inherit;
     }
     .reset-top:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+
+    .nearby-food-box {
+      margin-top: 10px;
+      padding: 12px 14px;
+      background: #fafbfa;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .nearby-food-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .nearby-food-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--green-deep);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nearby-food-links {
+      display: flex;
+      gap: 6px;
+    }
+    .nearby-food-link-btn {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 6px;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-main);
+    }
+    .nearby-food-link-btn.naver {
+      color: #03c75a;
+      border-color: rgba(3, 199, 90, 0.3);
+    }
+    .nearby-food-link-btn.kakao {
+      color: #381e1f;
+      background: #fee500;
+      border-color: #fee500;
+    }
+    .nearby-food-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nearby-food-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .nearby-food-item:hover {
+      border-color: var(--green-mid);
+      background: #f7faf7;
+    }
+    .nearby-food-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .nearby-food-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .nearby-food-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nearby-food-cat {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--green-deep);
+      background: var(--green-soft);
+      padding: 1px 5px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+    .nearby-food-addr {
+      font-size: 11px;
+      color: var(--text-sub);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .nearby-food-meta {
+      flex-shrink: 0;
+      text-align: right;
+    }
+    .nearby-food-time {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--green-deep);
+    }
+    .nearby-food-dist {
+      font-size: 10.5px;
+      color: var(--text-sub);
+      margin-top: 1px;
+    }
+    .nearby-food-act {
+      font-size: 10.5px;
+      color: var(--green-deep);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .nearby-food-empty {
+      font-size: 12px;
+      color: var(--text-sub);
+      padding: 8px 0;
+      text-align: center;
+    }
+
   </style>
 </head>
 <body>
@@ -264,6 +397,15 @@
               <div class="selected-course-addr" id="selectedCourseAddr">-</div>
               <div class="selected-course-note hidden" id="selectedCourseNote"></div>
             </div>
+          </div>
+
+          <div class="nearby-food-box hidden" id="nearbyFoodBox">
+            <div class="nearby-food-head">
+              <span class="nearby-food-title">🍽️ 근처 인기 맛집 (차량 ~20분 내 3곳)</span>
+              <div class="nearby-food-links" id="nearbyFoodLinks"></div>
+            </div>
+            <div class="nearby-food-list" id="nearbyFoodList"></div>
+          </div>
           </div>
           <div id="coursePickerBody">
             <div class="search-row">
@@ -462,6 +604,95 @@
 
       const $ = (id) => document.getElementById(id);
       const showToast = (msg) => { $("toast").textContent = msg; $("toast").classList.add("show"); setTimeout(() => $("toast").classList.remove("show"), 1800); };
+
+            let nearbyFoodSeq = 0;
+      async function loadNearbyFood(course) {
+        const box = document.getElementById("nearbyFoodBox");
+        const list = document.getElementById("nearbyFoodList");
+        const links = document.getElementById("nearbyFoodLinks");
+        if (!course) {
+          box.classList.add("hidden");
+          list.innerHTML = "";
+          links.innerHTML = "";
+          return;
+        }
+
+        const seq = ++nearbyFoodSeq;
+        box.classList.remove("hidden");
+        const cleanName = (course.name || "").replace(/(CC|GC|골프클럽|컨트리클럽|퍼블릭|리조트)/gi, "").trim() || course.name;
+        const naverSearchUrl = `https://m.map.naver.com/search2/search.naver?query=${encodeURIComponent(course.name + " 맛집")}`;
+        const kakaoSearchUrl = `https://map.kakao.com/link/search/${encodeURIComponent(course.name + " 맛집")}`;
+
+        links.innerHTML = `
+          <a class="nearby-food-link-btn naver" href="${naverSearchUrl}" target="_blank" rel="noopener">N 플레이스 순위 ↗</a>
+          <a class="nearby-food-link-btn kakao" href="${kakaoSearchUrl}" target="_blank" rel="noopener">K 지도 ↗</a>
+        `;
+
+        list.innerHTML = `<div class="nearby-food-empty">차량 20분 내 추천 맛집을 찾고 있습니다...</div>`;
+
+        try {
+          const params = new URLSearchParams({
+            mode: "nearby_food",
+            name: course.name,
+            address: course.address || ""
+          });
+          const res = await fetch(`api/search?${params.toString()}`);
+          if (seq !== nearbyFoodSeq) return;
+          const data = await res.json();
+          const places = (data && data.ok && Array.isArray(data.places)) ? data.places : [];
+
+          if (places.length === 0) {
+            list.innerHTML = `
+              <div class="nearby-food-empty">
+                자동 검색된 식당이 없습니다. 상단 <strong>N 플레이스 순위 ↗</strong>에서 실시간 리뷰 순위를 확인해 보세요!
+              </div>`;
+            return;
+          }
+
+          list.innerHTML = "";
+          places.slice(0, 3).forEach((p, idx) => {
+            const item = document.createElement("button");
+            item.type = "button";
+            item.className = "nearby-food-item";
+            const estTime = p.est_minutes ? `차량 약 ${p.est_minutes}분` : (p.distance_km ? `약 ${p.distance_km}km` : "근처");
+            item.innerHTML = `
+              <div class="nearby-food-info">
+                <div class="nearby-food-name-row">
+                  <span class="nearby-food-name">${idx + 1}. ${p.name}</span>
+                  <span class="nearby-food-cat">${p.category || "음식점"}</span>
+                </div>
+                <div class="nearby-food-addr">${p.address || ""}</div>
+              </div>
+              <div class="nearby-food-meta">
+                <div class="nearby-food-time">${estTime}</div>
+                <div class="nearby-food-dist">${p.distance_km ? p.distance_km + "km" : ""}</div>
+                <div class="nearby-food-act">외부식사로 적용 ▾</div>
+              </div>
+            `;
+            item.addEventListener("click", () => {
+              // Apply as meal waypoint
+              mealType = "external";
+              updateMealUI();
+              const mealAddrInput = document.getElementById("mealAddrInput");
+              if (mealAddrInput) {
+                mealAddrInput.value = `${p.name} (${p.address || ""})`;
+              }
+              showToast(`'${p.name}'이(가) 외부 식사 경유지로 설정되었습니다.`);
+              const calcSec = document.getElementById("btnCalc");
+              if (calcSec) {
+                calcSec.scrollIntoView({ behavior: "smooth", block: "center" });
+              }
+            });
+            list.appendChild(item);
+          });
+        } catch (e) {
+          if (seq !== nearbyFoodSeq) return;
+          list.innerHTML = `
+            <div class="nearby-food-empty">
+              맛집 추천 목록을 불러오지 못했습니다. 상단 링크를 이용해 주세요.
+            </div>`;
+        }
+      }
 
       function renderCourse() {
         if (selectedCourse) {
