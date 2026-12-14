@@ -669,9 +669,13 @@
       };
       const getLS = (k, f) => { try { const v = localStorage.getItem(k); return v !== null ? v : f; } catch { return f; } };
       const setLS = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
-      const clearAllLS = () => { Object.values(K).forEach((k) => { try { localStorage.removeItem(k); } catch {} }); };
+      const clearAllLS = () => {
+        Object.values(K).forEach((k) => { try { localStorage.removeItem(k); } catch {} });
+        try { localStorage.clear(); } catch {}
+        try { sessionStorage.clear(); } catch {}
+      };
       try {
-        if (new URLSearchParams(location.search).get("reset") === "1") {
+        if (new URLSearchParams(location.search).has("reset")) {
           clearAllLS();
           history.replaceState(null, "", location.pathname);
         }
@@ -1306,8 +1310,16 @@
 
       $("btnResetAll").addEventListener("click", () => {
         clearAllLS();
-        location.reload();
+        document.querySelectorAll("input").forEach((el) => {
+          if (el.type !== "date" && el.type !== "time") el.value = "";
+        });
+        if ($("sharePreview")) $("sharePreview").textContent = "";
+        if ($("resultBody")) $("resultBody").classList.add("hidden");
+        if ($("emptyResult")) $("emptyResult").classList.remove("hidden");
+        location.replace(location.pathname + "?reset=" + Date.now());
       });
+
+      document.querySelectorAll("input").forEach((el) => el.setAttribute("autocomplete", "off"));
 
       renderCourse(); renderOrigin(); renderWaypoints();
       try { const l = getLS(K.lastResult, ""); if (l) { const p = JSON.parse(l); renderResult(p.data, p.courseName); } } catch {}
