@@ -531,13 +531,14 @@
             <div class="field"><label class="label">티오프 시각</label><div class="dt-box"><span id="teeTimeLabel">오전 7:30</span><input type="time" id="teeTime" /></div></div>
           </div>
           <div class="field">
-            <label class="label">골프장 도착 여유 (백드롭·체크인·환복)</label>
-            <div class="seg-group" data-seg="checkin">
-              <button type="button" class="seg-btn active" data-val="20">20분</button>
+            <label class="label">집 기상 후 출발 준비</label>
+            <div class="seg-group" data-seg="prep">
+              <button type="button" class="seg-btn" data-val="10">10분</button>
+              <button type="button" class="seg-btn active" data-val="30">30분</button>
               <button type="button" class="seg-btn" data-val="60">60분</button>
               <button type="button" class="seg-btn" data-custom="true">직접입력</button>
             </div>
-            <div class="custom-min-row hidden" data-custom-box="checkin" style="display:flex; align-items:center; gap:8px; margin-top:7px;">
+            <div class="custom-min-row hidden" data-custom-box="prep" style="display:flex; align-items:center; gap:8px; margin-top:7px;">
               <input type="number" min="0" max="240" placeholder="분 입력" style="width:110px;" />
               <span style="font-size:13px; color:var(--text-sub);">분</span>
             </div>
@@ -572,6 +573,18 @@
               </div>
             </div>
           </div>
+          <div class="field">
+            <label class="label">골프장 도착 여유 (백드롭·체크인·환복)</label>
+            <div class="seg-group" data-seg="checkin">
+              <button type="button" class="seg-btn active" data-val="20">20분</button>
+              <button type="button" class="seg-btn" data-val="60">60분</button>
+              <button type="button" class="seg-btn" data-custom="true">직접입력</button>
+            </div>
+            <div class="custom-min-row hidden" data-custom-box="checkin" style="display:flex; align-items:center; gap:8px; margin-top:7px;">
+              <input type="number" min="0" max="240" placeholder="분 입력" style="width:110px;" />
+              <span style="font-size:13px; color:var(--text-sub);">분</span>
+            </div>
+          </div>
 
           <div class="field">
             <label class="label">라운딩 후 식사</label>
@@ -597,19 +610,6 @@
                   <input type="text" id="afterRestAddrInput" placeholder="도로명 주소 또는 장소명" style="background:var(--surface);" />
                 </div>
               </div>
-            </div>
-          </div>
-          <div class="field">
-            <label class="label">집 기상 후 출발 준비</label>
-            <div class="seg-group" data-seg="prep">
-              <button type="button" class="seg-btn" data-val="10">10분</button>
-              <button type="button" class="seg-btn active" data-val="30">30분</button>
-              <button type="button" class="seg-btn" data-val="60">60분</button>
-              <button type="button" class="seg-btn" data-custom="true">직접입력</button>
-            </div>
-            <div class="custom-min-row hidden" data-custom-box="prep" style="display:flex; align-items:center; gap:8px; margin-top:7px;">
-              <input type="number" min="0" max="240" placeholder="분 입력" style="width:110px;" />
-              <span style="font-size:13px; color:var(--text-sub);">분</span>
             </div>
           </div>
           <button type="button" class="btn-primary" id="btnCalc" style="margin-top:8px;">출발 시간 계산하기</button>
