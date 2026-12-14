@@ -824,10 +824,12 @@
           $("selectedCourseBox").classList.remove("hidden");
           $("btnChangeCourse").classList.remove("hidden");
           $("coursePickerBody").classList.add("hidden");
+          loadNearbyFood(selectedCourse);
         } else {
           $("selectedCourseBox").classList.add("hidden");
           $("btnChangeCourse").classList.add("hidden");
           $("coursePickerBody").classList.remove("hidden");
+          loadNearbyFood(null);
         }
       }
 
